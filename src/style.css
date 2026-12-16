@@ -1,0 +1,325 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: radial-gradient(circle at 20% 0%, #4a2252 0%, #2b1430 58%, #1c0c20 100%);
+  color: #fff8ec;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  transition: background 0.35s ease;
+}
+
+body.theme-selva {
+  background: radial-gradient(circle at 20% 0%, #2f4f38 0%, #1c3022 60%, #111e15 100%);
+}
+
+body.theme-despensa {
+  background: radial-gradient(circle at 20% 0%, #274766 0%, #172b40 60%, #0e1b29 100%);
+}
+
+body.theme-cyberpunk {
+  background: radial-gradient(circle at 20% 0%, #120c2b 0%, #05060f 58%, #03040a 100%);
+}
+
+.font-kitchen {
+  font-family: "Lilita One", system-ui, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+/* Tactile Kitchen-War Chunky Cards with Ink Border & Hard Drop Shadow */
+.kw-card {
+  background: rgba(43, 20, 48, 0.92);
+  border: 3px solid #ffd58b;
+  box-shadow: 0 5px 0 #190a1d, 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+body.theme-cyberpunk .kw-card {
+  background: rgba(9, 14, 35, 0.92);
+  border: 2px solid rgba(0, 240, 255, 0.5);
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.16);
+}
+
+.kw-pill {
+  border: 2px solid #2b1430;
+  box-shadow: 0 3px 0 #2b1430;
+}
+
+.kw-text-outline {
+  text-shadow: 0 2px 0 #2b1430, 0 -1px 0 #2b1430, 1px 0 0 #2b1430, -1px 0 0 #2b1430;
+}
+
+#arena-wrapper {
+  position: relative;
+  width: 100%;
+  height: 69vh;
+  height: 69dvh;
+  min-height: 370px;
+  max-height: 770px;
+  background: #361b3d;
+  border-radius: 1.1rem;
+  overflow: hidden;
+  border: 4px solid #ffd58b;
+  box-shadow: 0 7px 0 #190a1d, 0 18px 42px rgba(0, 0, 0, 0.45);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body.theme-selva #arena-wrapper {
+  background: #243b2c;
+  border-color: #c2d368;
+}
+
+body.theme-despensa #arena-wrapper {
+  background: #1e354d;
+  border-color: #9fd8cb;
+}
+
+body.theme-cyberpunk #arena-wrapper {
+  background: #040610;
+  border: 2px solid rgba(0, 240, 255, 0.55);
+  box-shadow: 0 0 32px rgba(0, 240, 255, 0.22), 0 0 60px rgba(255, 42, 133, 0.12);
+}
+
+#arena-wrapper.pseudo-fullscreen,
+#arena-wrapper:fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  z-index: 9999 !important;
+}
+
+#pixi-container {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+#pixi-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Joystick 360 */
+#joystick-zone {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: 128px;
+  height: 128px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 213, 139, 0.22) 0%, rgba(43, 20, 48, 0.68) 78%);
+  border: 3px solid #ffd58b;
+  backdrop-filter: blur(4px);
+  touch-action: none;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 0 #2b1430, 0 0 20px rgba(0, 0, 0, 0.35);
+}
+
+#joystick-knob {
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #ffedc9, #fa9551 58%, #e9714c);
+  border: 3px solid #2b1430;
+  box-shadow: 0 3px 0 #2b1430;
+  transform: translate(0px, 0px);
+  pointer-events: none;
+  transition: transform 0.04s linear;
+}
+
+#action-buttons-zone {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.action-btn {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.action-btn:active,
+.action-btn.pressed {
+  transform: scale(0.91) translateY(2px);
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, #fec163, #fa9551);
+  color: #2b1430;
+  border: 2px solid #2b1430;
+  box-shadow: 0 3px 0 #2b1430;
+}
+
+@keyframes pulseKitchenSuper {
+  0%,
+  100% {
+    box-shadow: 0 4px 0 #2b1430, 0 0 16px rgba(250, 149, 81, 0.85);
+  }
+  50% {
+    box-shadow: 0 4px 0 #2b1430, 0 0 34px rgba(254, 193, 99, 1), 0 0 46px rgba(245, 86, 83, 0.9);
+  }
+}
+
+.super-ready {
+  animation: pulseKitchenSuper 0.75s infinite;
+}
+
+@keyframes slideDownPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+#event-toast {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  pointer-events: none;
+  animation: slideDownPop 0.2s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+/* Custom Range Sliders for Kitchen-War Sound Menu */
+input[type="range"].kw-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 999px;
+  background: #1c0c20;
+  border: 2px solid #ffd58b;
+  outline: none;
+}
+
+input[type="range"].kw-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #fec163;
+  border: 2.5px solid #2b1430;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #2b1430;
+}
+
+/* Mobile Landscape Optimization */
+@media (orientation: landscape) and (max-height: 560px) {
+  body.playing-match header,
+  body.playing-match #match-top-bar,
+  body.playing-match #bench-panel {
+    display: none !important;
+  }
+  body.playing-match main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  body.playing-match #arena-wrapper {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    z-index: 50 !important;
+  }
+  #arena-wrapper {
+    height: 82dvh;
+    min-height: 260px;
+  }
+  #joystick-zone {
+    width: 106px;
+    height: 106px;
+    left: max(18px, env(safe-area-inset-left));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  #joystick-knob {
+    width: 42px;
+    height: 42px;
+  }
+  #action-buttons-zone {
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    gap: 6px !important;
+  }
+  #btn-turbo {
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 10px !important;
+  }
+  #btn-pass {
+    width: 56px !important;
+    height: 56px !important;
+    font-size: 11px !important;
+  }
+  #btn-shoot {
+    width: 68px !important;
+    height: 68px !important;
+    font-size: 11px !important;
+  }
+  #hud-top-bar {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+  #hud-scoreboard {
+    padding: 4px 10px !important;
+    gap: 8px !important;
+  }
+  #hud-home-score,
+  #hud-away-score {
+    font-size: 1.15rem !important;
+  }
+  #hud-timer {
+    font-size: 0.85rem !important;
+  }
+  #hud-super-box {
+    display: flex !important;
+    min-width: 150px !important;
+    padding: 4px 10px !important;
+  }
+  #charge-bar-wrap {
+    bottom: 12px !important;
+    width: 175px !important;
+    padding: 4px 8px !important;
+  }
+  #event-toast {
+    top: 52px !important;
+  }
+  #arena-overlay > div {
+    padding: 14px 18px !important;
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+}
