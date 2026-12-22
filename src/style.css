@@ -118,6 +118,66 @@ body.theme-cyberpunk #arena-wrapper {
   height: 100% !important;
 }
 
+#pixi-container canvas {
+  position: absolute;
+  inset: 0;
+}
+
+#radar {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  width: 116px;
+  height: 66px;
+  z-index: 17;
+  pointer-events: none;
+  background: rgba(28, 12, 32, 0.55);
+  border-radius: 8px;
+  display: none;
+}
+
+body.playing-match #radar {
+  display: block;
+}
+
+/* Goal replay: cinema bars, nothing else on screen */
+#replay-frame {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  border-block: 34px solid #0d0510;
+  color: #ffedc9;
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+#replay-frame span {
+  position: absolute;
+  top: 10px;
+  left: max(16px, env(safe-area-inset-left));
+}
+
+#replay-frame span:first-child {
+  color: #ff8a7a;
+  font-size: 20px;
+}
+
+#replay-frame span:last-child {
+  left: auto;
+  right: max(16px, env(safe-area-inset-right));
+}
+
+body.replaying #replay-frame {
+  display: block;
+}
+
+body.replaying :is(#hud-top-bar, #touch-controls-layer, #radar, #portrait-tip, #event-toast) {
+  visibility: hidden;
+}
+
 /* Joystick 360 */
 #joystick-zone {
   position: absolute;
@@ -232,8 +292,56 @@ input[type="range"].kw-slider::-webkit-slider-thumb {
   box-shadow: 0 2px 0 #2b1430;
 }
 
+/* Technique name card: sits below the pitch, never over the play */
+@keyframes techCardIn {
+  0% { opacity: 0; transform: translate(-50%, 14px); }
+  14%, 84% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 6px); }
+}
+
+#anime-cutin {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+}
+
+#cutin-strip {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 44%;
+  padding: 4px 12px 4px 6px;
+  background: rgba(25, 10, 29, 0.88);
+  border: 2px solid #fec163;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+#cutin-tech {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#anime-cutin.cutin-anim #cutin-strip {
+  animation: techCardIn 1.4s ease-out forwards;
+}
+
 /* Mobile Landscape Optimization */
 @media (orientation: landscape) and (max-height: 560px) {
+  #cutin-strip {
+    bottom: 2px;
+    padding: 1px 8px 1px 4px;
+  }
+  #cutin-meta {
+    display: none;
+  }
+  #cutin-icon,
+  #cutin-tech {
+    font-size: 11px;
+    line-height: 16px;
+  }
   body.playing-match header,
   body.playing-match #match-top-bar,
   body.playing-match #bench-panel {
@@ -245,6 +353,7 @@ input[type="range"].kw-slider::-webkit-slider-thumb {
   }
   body.playing-match #arena-wrapper {
     position: fixed !important;
+    margin: 0 !important;
     inset: 0 !important;
     width: 100vw !important;
     height: 100vh !important;
@@ -270,23 +379,25 @@ input[type="range"].kw-slider::-webkit-slider-thumb {
     height: 42px;
   }
   #action-buttons-zone {
-    right: max(18px, env(safe-area-inset-right));
-    bottom: max(12px, env(safe-area-inset-bottom));
-    gap: 6px !important;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 5px !important;
   }
-  #btn-turbo {
-    width: 48px !important;
-    height: 48px !important;
-    font-size: 10px !important;
+  #btn-turbo,
+  #btn-lob,
+  #btn-skill {
+    width: 44px !important;
+    height: 44px !important;
+    font-size: 9px !important;
   }
   #btn-pass {
-    width: 56px !important;
-    height: 56px !important;
-    font-size: 11px !important;
+    width: 52px !important;
+    height: 52px !important;
+    font-size: 10px !important;
   }
   #btn-shoot {
-    width: 68px !important;
-    height: 68px !important;
+    width: 64px !important;
+    height: 64px !important;
     font-size: 11px !important;
   }
   #hud-top-bar {
@@ -306,12 +417,12 @@ input[type="range"].kw-slider::-webkit-slider-thumb {
   }
   #hud-super-box {
     display: flex !important;
-    min-width: 150px !important;
+    min-width: 155px !important;
     padding: 4px 10px !important;
   }
   #charge-bar-wrap {
     bottom: 12px !important;
-    width: 175px !important;
+    width: 185px !important;
     padding: 4px 8px !important;
   }
   #event-toast {
@@ -321,5 +432,390 @@ input[type="range"].kw-slider::-webkit-slider-thumb {
     padding: 14px 18px !important;
     max-height: 92dvh;
     overflow-y: auto;
+  }
+}
+
+/* ==========================================================
+   Phones: the pitch fills the screen and everything else floats on it
+   ========================================================== */
+#overlay-options:empty,
+#pause-bench:empty {
+  display: none;
+}
+
+@media (max-width: 1023px), (max-height: 560px) {
+  body:not(.playing-match) :is(#hud-top-bar, #touch-controls-layer) {
+    display: none;
+  }
+
+  body #top-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    padding: calc(4px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+    border-bottom-width: 2px;
+  }
+
+  body #top-header > div {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  body #top-header h1,
+  body #top-header p,
+  body #top-header > div > div:first-child > div:first-child {
+    display: none;
+  }
+
+  body #top-header nav {
+    flex: 1;
+    max-width: 420px;
+    gap: 4px;
+  }
+
+  body #top-header nav .tab-btn {
+    flex: 1;
+    min-height: 40px;
+    padding: 0 4px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  body #top-header > div > div:last-child {
+    gap: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  body #app-main {
+    max-width: none;
+    padding: calc(62px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 12px max(10px, env(safe-area-inset-left));
+  }
+
+  body.playing-match #top-header {
+    display: none !important;
+  }
+
+  body #tab-arena #arena-wrapper {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    z-index: 50;
+  }
+
+  /* Start card */
+  body #arena-overlay {
+    display: grid;
+    place-items: center;
+    overflow-y: auto;
+    touch-action: pan-y;
+    background: linear-gradient(rgba(28, 12, 32, 0.25), rgba(28, 12, 32, 0.7));
+    backdrop-filter: none;
+    padding: calc(62px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+
+  body #arena-overlay.hidden {
+    display: none;
+  }
+
+  body #arena-overlay > div {
+    max-height: none;
+    overflow: visible;
+    padding: 14px;
+    background: rgba(43, 20, 48, 0.86);
+  }
+
+  body:not(.match-over) #overlay-badge,
+  body #overlay-desc {
+    display: none;
+  }
+
+  body #overlay-title {
+    font-size: 22px;
+  }
+
+  body #arena-overlay button {
+    min-height: 44px;
+  }
+
+  body #overlay-options #match-top-bar {
+    display: block !important;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  body #overlay-options #match-top-bar > div:first-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  body #overlay-options :is(#map-select, #format-select, span) {
+    display: none; /* the big buttons above already choose these */
+  }
+
+  body #overlay-options select {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    font-size: 13px;
+  }
+
+  /* HUD in one slim row */
+  body #hud-top-bar {
+    top: calc(6px + env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    padding: 0;
+    gap: 6px;
+  }
+
+  body #hud-top-bar :is(#hud-scoreboard, #hud-super-box) {
+    padding: 3px 8px !important;
+    gap: 6px !important;
+    border-width: 2px;
+    border-radius: 10px;
+    backdrop-filter: none;
+    background: rgba(43, 20, 48, 0.8);
+    box-shadow: none;
+  }
+
+  body #hud-scoreboard > div {
+    min-width: 0;
+  }
+
+  body #hud-scoreboard > div:not(:nth-child(2)) {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 6px;
+  }
+
+  body #hud-scoreboard > div:not(:nth-child(2)) > div:last-child {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  body #hud-scoreboard > div:last-child > #hud-away-score {
+    order: -1;
+  }
+
+  body :is(#hud-home-name, #hud-away-name) {
+    max-width: 74px;
+    font-size: 9px;
+  }
+
+  body :is(#hud-home-score, #hud-away-score) {
+    font-size: 20px !important;
+  }
+
+  body #hud-scoreboard > div:nth-child(2) {
+    padding: 2px 6px;
+    border: 0;
+  }
+
+  body :is(#hud-map-badge, #hud-buff-pill:empty) {
+    display: none;
+  }
+
+  body #hud-super-box {
+    display: flex !important;
+    flex: 0 1 190px;
+    min-width: 0 !important;
+    gap: 2px !important;
+  }
+
+  body #hud-super-box > div:nth-child(3) > div:first-child > span {
+    display: none;
+  }
+
+  body :is(#btn-quick-map, #btn-landscape-mode, #btn-toggle-touch, #btn-fullscreen) {
+    display: none;
+  }
+
+  body :is(#btn-pause, #btn-sound-menu) {
+    width: 44px;
+    height: 40px;
+    padding: 0;
+    font-size: 16px;
+  }
+
+  body #sound-popover {
+    z-index: 40;
+  }
+
+  body #event-toast {
+    top: calc(56px + env(safe-area-inset-top)) !important;
+    white-space: nowrap;
+  }
+
+  body #event-toast-text {
+    font-size: 13px;
+  }
+
+  body #pause-menu {
+    overflow-y: auto;
+  }
+
+  body #pause-card {
+    width: min(100%, 560px);
+    padding: 14px;
+  }
+
+  body #pause-bench #bench-panel {
+    display: block !important;
+    padding: 8px;
+    border-width: 1px;
+    box-shadow: none;
+    text-align: left;
+  }
+
+  body #pause-bench #live-bench-strip {
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    max-height: 34dvh;
+    overflow-y: auto;
+  }
+
+  body #radar {
+    width: 98px;
+    height: 56px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+
+  body #joystick-zone {
+    background: radial-gradient(circle, rgba(255, 213, 139, 0.14), rgba(43, 20, 48, 0.42) 78%);
+    backdrop-filter: none;
+  }
+}
+
+@media (max-width: 1023px) and (orientation: portrait) {
+  body #hud-top-bar {
+    flex-wrap: wrap;
+  }
+
+  body #hud-super-box {
+    order: 3;
+    flex: 0 0 62%;
+  }
+
+  body #radar {
+    left: auto;
+    right: max(8px, env(safe-area-inset-right));
+    top: calc(54px + env(safe-area-inset-top));
+    bottom: auto;
+    transform: none;
+  }
+
+  body #event-toast {
+    top: calc(120px + env(safe-area-inset-top)) !important;
+  }
+
+  body #joystick-zone {
+    bottom: calc(26px + env(safe-area-inset-bottom));
+    width: 132px;
+    height: 132px;
+  }
+
+  body #action-buttons-zone {
+    bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  body #charge-bar-wrap {
+    bottom: calc(196px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 1023px), (max-height: 560px) {
+  body #btn-sound-menu span:last-child {
+    display: none;
+  }
+
+  body #pause-menu {
+    display: grid;
+    place-items: center;
+  }
+
+  body #pause-menu.hidden {
+    display: none;
+  }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  body #arena-overlay > div {
+    max-width: 700px;
+    padding: 10px 14px;
+  }
+
+  body #arena-overlay > div > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 7px;
+  }
+
+  body:not(.match-over) #overlay-title {
+    display: none;
+  }
+
+  body #overlay-options #match-top-bar > div:first-child {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  body #overlay-options select {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+
+  body #pause-card {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: min(100%, 700px);
+  }
+
+  body #pause-card > * {
+    margin: 0;
+  }
+
+  body #pause-card > :is(h2, #pause-bench) {
+    grid-column: 1 / -1;
+  }
+
+  body #pause-card > #pause-bench {
+    order: 5;
+  }
+
+  body #pause-bench :is(h3, h3 + span) {
+    display: none;
+  }
+
+  body #pause-bench #live-bench-strip {
+    max-height: 48dvh;
+  }
+}
+
+@media (max-width: 480px) {
+  body #top-header > div > div:last-child > span:last-child {
+    display: none;
+  }
+
+  body #top-header nav .tab-btn {
+    font-size: 11px;
+  }
+}
+
+#radar.hidden {
+  display: none !important;
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  body.match-over #overlay-options {
+    display: none;
   }
 }

@@ -7,6 +7,7 @@ import {
   type KitchenBiomeId,
   type KitchenPropName,
 } from './kitchenAssets';
+import { fillRoughGrass, paintChalk, paintTurf, TURF_RES } from './grass';
 import { hash, hexCss, P, rgbaCss, shade, stream } from './palette';
 
 export type MapThemeId = 'clasica' | 'selva' | 'despensa' | 'cyberpunk';
@@ -17,6 +18,9 @@ export const HALF_W = FIELD_W / 2;
 export const HALF_H = FIELD_H / 2;
 export const GOAL_H = 210;
 export const GOAL_D = 66;
+/** Drawn crossbar height (goals count below z = 114, measured at the ball's centre) and roof depth. */
+const GOAL_Z = 106;
+const ROOF_D = 24;
 
 export interface MapMeta {
   id: MapThemeId;
@@ -175,9 +179,10 @@ function drawHoneyPuddle(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
 /** Builds the low-poly floating sky clouds & crumbs backdrop from `kitchen-war` (`buildSky`). */
 export function buildKitchenSkyBackdrop(theme: MapThemeId): PIXI.Graphics {
   const g = new PIXI.Graphics();
-  if (theme === 'cyberpunk') return g;
+  // Selva sits in a real forest clearing (see surroundings.ts), not on a floating island.
+  if (theme === 'cyberpunk' || theme === 'selva') return g;
 
-  const rnd = stream(theme === 'selva' ? 43 : theme === 'despensa' ? 79 : 21);
+  const rnd = stream(theme === 'despensa' ? 79 : 21);
   const blob = (cx: number, cy: number, rx: number, ry: number, sides: number, col: number, alpha: number) => {
     const pts: number[] = [];
     for (let k = 0; k < sides; k++) {
@@ -189,7 +194,7 @@ export function buildKitchenSkyBackdrop(theme: MapThemeId): PIXI.Graphics {
     g.endFill();
   };
 
-  const cloudShadow = theme === 'despensa' ? 0x6b9ac4 : theme === 'selva' ? 0x5c8b93 : P.purpleLight;
+  const cloudShadow = theme === 'despensa' ? 0x6b9ac4 : P.purpleLight;
   const cloudPuff = theme === 'despensa' ? 0xf0faff : P.creamLight;
 
   for (let n = 0; n < 22; n++) {
@@ -216,8 +221,8 @@ export function buildKitchenSkyBackdrop(theme: MapThemeId): PIXI.Graphics {
   }
 
   // Floating low-poly island crumbs around the countertop/island
-  const rockCol = theme === 'despensa' ? 0x7ba7cc : theme === 'selva' ? 0x7a5c43 : P.purpleDark;
-  const topCol = theme === 'despensa' ? 0xd6effa : theme === 'selva' ? P.green : P.creamDark;
+  const rockCol = theme === 'despensa' ? 0x7ba7cc : P.purpleDark;
+  const topCol = theme === 'despensa' ? 0xd6effa : P.creamDark;
   for (let n = 0; n < 14; n++) {
     const a = (n / 14) * Math.PI * 2 + 0.18;
     const cx = Math.cos(a) * (720 + rnd() * 220);
@@ -248,9 +253,11 @@ export function buildKitchenSkyBackdrop(theme: MapThemeId): PIXI.Graphics {
 export function buildPitchTexture(theme: MapThemeId): PIXI.Texture {
   const pad = 175;
   const c = document.createElement('canvas');
-  c.width = FIELD_W + pad * 2;
-  c.height = FIELD_H + pad * 2;
+  const res = theme === 'selva' ? TURF_RES : 1;
+  c.width = (FIELD_W + pad * 2) * res;
+  c.height = (FIELD_H + pad * 2) * res;
   const ctx = c.getContext('2d')!;
+  ctx.scale(res, res);
 
   const ox = pad;
   const oy = pad;
@@ -352,7 +359,7 @@ export function buildPitchTexture(theme: MapThemeId): PIXI.Texture {
     ctx.font = '900 14px "Lilita One", system-ui, sans-serif';
     ctx.fillStyle = '#38bdf8';
     ctx.textAlign = 'center';
-    ctx.fillText('CYBER COCINA STRIKERS   ///   FRUTANKE × STRIKER OFFICE 5v5   ///   NEO-ARCADE', ox + FIELD_W / 2, oy - 22);
+    ctx.fillText('CYBER COCINA STRIKERS   ///   FRUTANKE × STRIKER OFFICE   ///   NEO-ARCADE', ox + FIELD_W / 2, oy - 22);
 
     return PIXI.Texture.from(c);
   }
@@ -373,71 +380,76 @@ export function buildPitchTexture(theme: MapThemeId): PIXI.Texture {
     ctx.roundRect(x, y, w, h, r);
   };
 
-  // 1. Floating Diorama Drop Shadow + 3D Countertop Slab Thickness!
-  ctx.fillStyle = rgbaCss(P.ink, 0.38);
-  roundRect(boardX + 6, boardY + slabDepth + 14, boardW, boardH, cornerR + 4);
-  ctx.fill();
-
-  const slabColor =
-    theme === 'clasica' ? P.brown : theme === 'selva' ? 0x5c4430 : 0x3a5678;
-  const slabDark = shade(slabColor, 0.72);
-
-  // Extruded front lip of the butcher-block / island
-  ctx.fillStyle = hexCss(slabDark);
-  roundRect(boardX, boardY + slabDepth, boardW, boardH, cornerR);
-  ctx.fill();
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = hexCss(P.ink);
-  ctx.stroke();
-
-  // Outer Stadium Apron Top Surface
-  const apronFill =
-    theme === 'clasica' ? P.creamDark : theme === 'selva' ? 0x6f9859 : 0x9ec9e6;
-  ctx.fillStyle = hexCss(apronFill);
-  roundRect(boardX, boardY, boardW, boardH, cornerR);
-  ctx.fill();
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = hexCss(P.ink);
-  ctx.stroke();
-
-  // Double diorama inset bevel rim (exact `arenaView.ts` detail!)
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = rgbaCss(P.creamLight, 0.55);
-  roundRect(boardX + 8, boardY + 8, boardW - 16, boardH - 16, cornerR - 4);
-  ctx.stroke();
-
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = rgbaCss(P.ink, 0.28);
-  roundRect(boardX + 15, boardY + 15, boardW - 30, boardH - 30, cornerR - 8);
-  ctx.stroke();
-
-  // Four hex corner fasteners on the butcher-block / vault board!
-  const boltOffsets = [
-    [boardX + 28, boardY + 28],
-    [boardX + boardW - 28, boardY + 28],
-    [boardX + 28, boardY + boardH - 28],
-    [boardX + boardW - 28, boardY + boardH - 28],
-  ];
-  for (const [bx, by] of boltOffsets) {
-    ctx.beginPath();
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + 0.5;
-      const px = bx! + Math.cos(a) * 9;
-      const py = by! + Math.sin(a) * 9;
-      if (k === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fillStyle = hexCss(theme === 'despensa' ? 0x427c80 : P.purpleDark);
+  if (theme === 'selva') {
+    fillRoughGrass(ctx);
+  } else {
+    // 1. Floating Diorama Drop Shadow + 3D Countertop Slab Thickness!
+    ctx.fillStyle = rgbaCss(P.ink, 0.38);
+    roundRect(boardX + 6, boardY + slabDepth + 14, boardW, boardH, cornerR + 4);
     ctx.fill();
-    ctx.lineWidth = 2.5;
+
+    const slabColor =
+      theme === 'clasica' ? P.brown : 0x3a5678;
+    const slabDark = shade(slabColor, 0.72);
+
+    // Extruded front lip of the butcher-block / island
+    ctx.fillStyle = hexCss(slabDark);
+    roundRect(boardX, boardY + slabDepth, boardW, boardH, cornerR);
+    ctx.fill();
+    ctx.lineWidth = 6;
     ctx.strokeStyle = hexCss(P.ink);
     ctx.stroke();
 
-    ctx.beginPath();
-    ctx.arc(bx! - 2, by! - 2, 2.5, 0, Math.PI * 2);
-    ctx.fillStyle = rgbaCss(P.creamLight, 0.65);
+    // Outer Stadium Apron Top Surface
+    const apronFill =
+      theme === 'clasica' ? P.creamDark : 0x9ec9e6;
+    ctx.fillStyle = hexCss(apronFill);
+    roundRect(boardX, boardY, boardW, boardH, cornerR);
     ctx.fill();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = hexCss(P.ink);
+    ctx.stroke();
+
+    // Double diorama inset bevel rim (exact `arenaView.ts` detail!)
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = rgbaCss(P.creamLight, 0.55);
+    roundRect(boardX + 8, boardY + 8, boardW - 16, boardH - 16, cornerR - 4);
+    ctx.stroke();
+
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = rgbaCss(P.ink, 0.28);
+    roundRect(boardX + 15, boardY + 15, boardW - 30, boardH - 30, cornerR - 8);
+    ctx.stroke();
+
+    // Four hex corner fasteners on the butcher-block / vault board!
+    const boltOffsets = [
+      [boardX + 28, boardY + 28],
+      [boardX + boardW - 28, boardY + 28],
+      [boardX + 28, boardY + boardH - 28],
+      [boardX + boardW - 28, boardY + boardH - 28],
+    ];
+    for (const [bx, by] of boltOffsets) {
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + 0.5;
+        const px = bx! + Math.cos(a) * 9;
+        const py = by! + Math.sin(a) * 9;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = hexCss(theme === 'despensa' ? 0x427c80 : P.purpleDark);
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = hexCss(P.ink);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(bx! - 2, by! - 2, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = rgbaCss(P.creamLight, 0.65);
+      ctx.fill();
+    }
+
   }
 
   // 2. Playable 5v5 Pitch Tiles (`20 x 12` tactile tiles across `1160 x 660`)
@@ -446,27 +458,16 @@ export function buildPitchTexture(theme: MapThemeId): PIXI.Texture {
   const tw = FIELD_W / cols;
   const th = FIELD_H / rows;
 
-  const tileLight =
-    theme === 'clasica' ? P.creamLight : theme === 'selva' ? 0x97be77 : 0xd6effa;
-  const tileDark =
-    theme === 'clasica' ? P.cream : theme === 'selva' ? 0x86ae68 : 0xc4e5f5;
+  const tileLight = theme === 'clasica' ? P.creamLight : 0xd6effa;
+  const tileDark = theme === 'clasica' ? P.cream : 0xc4e5f5;
 
-  for (let j = 0; j < rows; j++) {
+  if (theme === 'selva') paintTurf(ctx, ox, oy, FIELD_W, FIELD_H);
+  else for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       const tx = ox + i * tw;
       const ty = oy + j * th;
       const checker = (i + j) % 2 === 0;
-      let base = checker ? tileLight : tileDark;
-
-      // In Selva, add mowed stadium turf stripe modulation + mossy edge banks
-      if (theme === 'selva') {
-        const stripeBoost = i % 2 === 0 ? 1.04 : 0.96;
-        base = shade(base, stripeBoost);
-        const edgeDist = Math.min(i, cols - 1 - i, j, rows - 1 - j);
-        if (edgeDist === 0 && hash(i, j, 19) > 0.35) {
-          base = 0x769f5e;
-        }
-      }
+      const base = checker ? tileLight : tileDark;
 
       const v = 0.97 + hash(i, j, 1) * 0.06;
       ctx.fillStyle = hexCss(shade(base, v));
@@ -526,18 +527,8 @@ export function buildPitchTexture(theme: MapThemeId): PIXI.Texture {
     drawHoneyPuddle(ctx, ox + FIELD_W - 190, oy + FIELD_H + 38, 38, 16, P.redLight);
     drawHoneyPuddle(ctx, ox + 420, oy + FIELD_H + 40, 28, 13, P.orangeLight);
   } else if (theme === 'selva') {
-    // Dappled golden canopy sunlight blobs
-    for (let k = 0; k < 14; k++) {
-      const sx = ox + 70 + rnd() * (FIELD_W - 140);
-      const sy = oy + 60 + rnd() * (FIELD_H - 120);
-      ctx.beginPath();
-      ctx.ellipse(sx, sy, 48 + rnd() * 44, 28 + rnd() * 24, rnd() * Math.PI, 0, Math.PI * 2);
-      ctx.fillStyle = rgbaCss(P.creamLight, 0.12);
-      ctx.fill();
-    }
-
     // Scattered fallen tropical leaves & pebbles
-    for (let k = 0; k < 48; k++) {
+    for (let k = 0; k < 22; k++) {
       const lx = ox + 20 + rnd() * (FIELD_W - 40);
       const ly = oy + 20 + rnd() * (FIELD_H - 40);
       const ang = rnd() * Math.PI * 2;
@@ -586,21 +577,18 @@ export function buildPitchTexture(theme: MapThemeId): PIXI.Texture {
   }
 
   // 4. Kitchen-War Octagonal Team Base Placemats (`P.teal` Home vs `P.red` Away + Center Spot!)
-  drawOctagonPlacemat(ctx, ox + FIELD_W / 2, oy + FIELD_H / 2, 46, P.purple);
-  drawOctagonPlacemat(ctx, ox + 115, oy + FIELD_H / 2, 34, P.teal);
-  drawOctagonPlacemat(ctx, ox + FIELD_W - 115, oy + FIELD_H / 2, 34, P.red);
+  // (Selva is a real grass pitch, so it gets chalk spots with its lines instead.)
+  if (theme !== 'selva') {
+    drawOctagonPlacemat(ctx, ox + FIELD_W / 2, oy + FIELD_H / 2, 46, P.purple);
+    drawOctagonPlacemat(ctx, ox + 115, oy + FIELD_H / 2, 34, P.teal);
+    drawOctagonPlacemat(ctx, ox + FIELD_W - 115, oy + FIELD_H / 2, 34, P.red);
+  }
 
   // 5. Tactile Soccer Pitch Chalk / Painted Lines with Kitchen-War Ink Outline!
-  const lineMain =
-    theme === 'clasica' ? '#fff9ed' : theme === 'selva' ? '#fffdf5' : '#ffffff';
-  const lineShadow =
-    theme === 'clasica'
-      ? rgbaCss(P.brown, 0.48)
-      : theme === 'selva'
-        ? 'rgba(34, 62, 28, 0.45)'
-        : 'rgba(58, 86, 120, 0.45)';
+  const lineMain = theme === 'clasica' ? '#fff9ed' : '#ffffff';
+  const lineShadow = theme === 'clasica' ? rgbaCss(P.brown, 0.48) : 'rgba(58, 86, 120, 0.45)';
 
-  const drawPitchLines = (strokeStyle: string, width: number) => {
+  const drawPitchLines = (ctx: CanvasRenderingContext2D, strokeStyle: string, width: number) => {
     ctx.strokeStyle = strokeStyle;
     ctx.lineWidth = width;
     ctx.lineJoin = 'round';
@@ -640,8 +628,20 @@ export function buildPitchTexture(theme: MapThemeId): PIXI.Texture {
     ctx.beginPath(); ctx.arc(ox, oy + FIELD_H, ca, -Math.PI / 2, 0); ctx.stroke();
   };
 
-  drawPitchLines(lineShadow, 11);
-  drawPitchLines(lineMain, 6);
+  if (theme === 'selva') {
+    paintChalk(ctx, (layer) => {
+      drawPitchLines(layer, '#f7f8ee', 6.5);
+      layer.fillStyle = '#f7f8ee';
+      for (const sx of [ox + 115, ox + FIELD_W / 2, ox + FIELD_W - 115]) {
+        layer.beginPath();
+        layer.arc(sx, oy + FIELD_H / 2, 7, 0, Math.PI * 2);
+        layer.fill();
+      }
+    });
+  } else {
+    drawPitchLines(ctx, lineShadow, 11);
+    drawPitchLines(ctx, lineMain, 6);
+  }
 
   // North Tactile Kitchen-War Stadium Banner Strip
   const bannerY = oy - 54;
@@ -657,13 +657,14 @@ export function buildPitchTexture(theme: MapThemeId): PIXI.Texture {
   ctx.textAlign = 'center';
   const bannerTitle =
     theme === 'clasica'
-      ? '🍳 COCINA CLÁSICA 5v5   ★   TEXTURAS FRUTANKE   ★   LIGA DEL ALMUERZO   ★   DEV STRIKERS'
+      ? '🍳 COCINA CLÁSICA   ★   TEXTURAS FRUTANKE   ★   LIGA DEL ALMUERZO   ★   DEV STRIKERS'
       : theme === 'selva'
-        ? '🌴 SELVA FRUTAL 5v5   ★   ARENA TROPICAL FRUTANKE   ★   SUPER OVERDRIVES   ★   DEV STRIKERS'
-        : '❄️ CÁMARA FRÍA 5v5   ★   DESPENSA POLAR FRUTANKE   ★   TIRO EN LLAMAS   ★   DEV STRIKERS';
+        ? '🌴 SELVA FRUTAL   ★   ARENA TROPICAL FRUTANKE   ★   SUPER OVERDRIVES   ★   DEV STRIKERS'
+        : '❄️ CÁMARA FRÍA   ★   DESPENSA POLAR FRUTANKE   ★   TIRO EN LLAMAS   ★   DEV STRIKERS';
   ctx.fillText(bannerTitle, ox + FIELD_W / 2, bannerY + 21);
 
-  return PIXI.Texture.from(c);
+  // Mipmaps keep the fine blades from shimmering while the camera pans.
+  return PIXI.Texture.from(c, { resolution: res, mipmap: PIXI.MIPMAP_MODES.ON });
 }
 
 /**
@@ -721,6 +722,9 @@ export function populateKitchenApronProps(
   addPropSprite(redFlag, HALF_W + 14, -HALF_H - 6, 86, true);
   addPropSprite(redFlag, HALF_W + 14, HALF_H + 10, 86, true);
 
+  // Selva's trees come from surroundings.ts.
+  if (theme === 'selva') return spawned;
+
   // 2. Perimeter 3D Landmarks & Real Kitchen-War Props along North & South Apron!
   const fruitKeys = ['pina', 'sandia', 'banana', 'naranja', 'limon', 'coco', 'cereza', 'granada'];
   const xSpots = [-510, -390, -270, -150, 150, 270, 390, 510];
@@ -730,8 +734,8 @@ export function populateKitchenApronProps(
     const northY = -HALF_H - 34 - rnd() * 16;
     const southY = HALF_H + 46 + rnd() * 14;
 
-    if (theme === 'selva' || theme === 'despensa') {
-      // 3D Palm Trees (Selva) or Ice Spires & Waffle Towers (Cámara Fría) + 3D Fruits!
+    if (theme === 'despensa') {
+      // Ice Spires & Waffle Towers (Cámara Fría) + 3D Fruits!
       const treeNorth = getBakedArenaPiece(biome, idx % 2 === 0 ? 'arbol-1' : 'arbol-2');
       const treeSouth = getBakedArenaPiece(biome, idx % 2 === 1 ? 'arbol-1' : 'arbol-2');
       if (idx % 2 === 0) {
@@ -893,6 +897,8 @@ export function updateAndDrawGoalNets(
   theme: MapThemeId,
   state: GoalNetState,
 ): void {
+  const wasMoving = state.leftBulge || state.leftVel || state.rightBulge || state.rightVel;
+
   // Damped harmonic spring physics for realistic net ripple!
   const stiffness = 175;
   const damping = 9.5;
@@ -916,109 +922,103 @@ export function updateAndDrawGoalNets(
   const g = state.netGraphics;
   const topG = state.topOverlayGraphics;
   if (!g || !topG) return;
+  // Nets at rest look the same every frame, so keep the geometry already built.
+  if (!wasMoving && topG.geometry.graphicsData.length > 0) return;
 
   g.clear();
   topG.clear();
 
   const isCyber = theme === 'cyberpunk';
-  const yTop = -GOAL_H / 2;
-  const yBot = GOAL_H / 2;
+  const half = GOAL_H / 2;
 
   const drawSingleGoal = (isRight: boolean) => {
     const dir = isRight ? 1 : -1;
     const lineX = isRight ? HALF_W : -HALF_W;
-    const backX = lineX + dir * GOAL_D;
     const bulge = isRight ? state.rightBulge : state.leftBulge;
     const hitY = isRight ? state.rightHitY : state.leftHitY;
+    const teamCol = isCyber ? (isRight ? 0xff2a85 : 0x00f0ff) : isRight ? P.red : P.teal;
+    const twineCol = isCyber ? teamCol : 0xffffff;
 
-    const frameCol = isCyber
-      ? isRight
-        ? 0xff2a85
-        : 0x00f0ff
-      : isRight
-        ? P.red
-        : P.teal;
-    const twineCol = isCyber ? frameCol : P.creamLight;
+    type Pt = [number, number];
+    // World (depth behind goal line, along-goal y, height) -> screen. Height lifts like the ball's
+    // `y - z`, plus a slight outward lean so the mouth reads as an opening instead of a line.
+    const at = (d: number, y: number, z: number): Pt => [lineX + dir * (d + z * 0.16), y - z];
 
-    const displaceX = (nx: number, ny: number): number => {
-      if (Math.abs(bulge) < 0.1) return 0;
-      const distY = Math.abs(ny - hitY);
-      const falloffY = Math.exp(-(distY * distY) / 7200);
-      const depthWeight = Math.abs(nx - lineX) / GOAL_D;
-      return dir * bulge * falloffY * (0.35 + 0.65 * depthWeight);
+    const path = (gr: PIXI.Graphics, pts: Pt[]) => {
+      pts.forEach(([x, y], i) => (i ? gr.lineTo(x, y) : gr.moveTo(x, y)));
+    };
+    const stroke = (gr: PIXI.Graphics, pts: Pt[], width: number, color: number, alpha: number) => {
+      gr.lineStyle({ width, color, alpha, cap: PIXI.LINE_CAP.ROUND, join: PIXI.LINE_JOIN.ROUND });
+      path(gr, pts);
+    };
+    /** Round metal tube: outline, shaded body, lit core and specular streak. */
+    const tube = (gr: PIXI.Graphics, pts: Pt[], width: number, color: number) => {
+      if (isCyber) stroke(gr, pts, width * 2.4, teamCol, 0.22);
+      else stroke(gr, pts, width + 3, P.ink, 0.75);
+      stroke(gr, pts, width, shade(color, 0.66), 1);
+      const lit = pts.map(([x, y]): Pt => [x - width * 0.12, y - width * 0.12]);
+      stroke(gr, lit, width * 0.62, color, 1);
+      stroke(gr, lit.map(([x, y]): Pt => [x - width * 0.1, y - width * 0.1]), width * 0.2, 0xffffff, 0.9);
+    };
+    /** Net cords with a dark under-pass so white twine also reads on pale floors. */
+    const cords = (gr: PIXI.Graphics, lines: Pt[][]) => {
+      for (const [width, color, alpha] of [[2.4, P.ink, 0.2], [1.1, twineCol, 0.8]] as const) {
+        gr.lineStyle(width, color, alpha);
+        for (const l of lines) path(gr, l);
+      }
+    };
+    const panel = (gr: PIXI.Graphics, pts: Pt[], color: number, alpha: number) => {
+      gr.lineStyle(0);
+      gr.beginFill(color, alpha);
+      gr.drawPolygon(pts.flat());
+      gr.endFill();
     };
 
-    // Goal floor shadow & net interior tint
-    g.beginFill(isCyber ? frameCol : P.ink, isCyber ? 0.14 : 0.12);
-    g.drawRect(Math.min(lineX, backX), yTop, GOAL_D, GOAL_H);
-    g.endFill();
+    // Trapezoid side net: full depth on the ground, narrowing to the roof depth at the top.
+    const sideNet = (gr: PIXI.Graphics, y: number) => {
+      const p = (s: number, t: number) => at(s * (GOAL_D + (ROOF_D - GOAL_D) * t), y, t * GOAL_Z);
+      panel(gr, [p(0, 0), p(1, 0), p(1, 1), p(0, 1)], isCyber ? teamCol : P.ink, 0.1);
+      const lines: Pt[][] = [];
+      for (let i = 1; i < 6; i++) lines.push([p(i / 6, 0), p(i / 6, 1)]);
+      for (let i = 1; i < 9; i++) lines.push([p(0, i / 9), p(1, i / 9)]);
+      cords(gr, lines);
+    };
 
-    // Vertical deformable net cords
-    const cols = 5;
-    const rows = 14;
-    g.lineStyle(isCyber ? 1.6 : 1.8, twineCol, isCyber ? 0.58 : 0.65);
-
-    for (let c = 1; c <= cols; c++) {
-      const baseX = lineX + (dir * GOAL_D * c) / cols;
-      for (let r = 0; r <= rows; r++) {
-        const ny = yTop + (GOAL_H * r) / rows;
-        const wx = baseX + displaceX(baseX, ny);
-        if (r === 0) g.moveTo(wx, ny);
-        else g.lineTo(wx, ny);
+    // Roof + sloping back net as one cloth. v: 0 crossbar -> ROOF_V back ridge -> 1 ground.
+    const rows = 20;
+    const cols = 12;
+    const ROOF_V = 0.25;
+    const cloth = (u: number, v: number): Pt => {
+      const y = -half + GOAL_H * u;
+      const distY = y - hitY;
+      const push = bulge * Math.exp(-(distY * distY) / 5200) * Math.sin(Math.PI * v);
+      const slack = Math.sin(Math.PI * u);
+      if (v <= ROOF_V) {
+        const t = v / ROOF_V;
+        return at(ROOF_D * t + push, y, GOAL_Z - 5 * slack * Math.sin(Math.PI * t));
       }
-    }
+      const t = (v - ROOF_V) / (1 - ROOF_V);
+      const sag = 6 * slack * Math.sin(Math.PI * t);
+      return at(ROOF_D + (GOAL_D - ROOF_D) * t - sag + push, y, GOAL_Z * (1 - t));
+    };
 
-    // Horizontal deformable net cords
-    for (let r = 0; r <= rows; r++) {
-      const ny = yTop + (GOAL_H * r) / rows;
-      for (let c = 0; c <= cols; c++) {
-        const baseX = lineX + (dir * GOAL_D * c) / cols;
-        const wx = baseX + displaceX(baseX, ny);
-        if (c === 0) g.moveTo(wx, ny);
-        else g.lineTo(wx, ny);
-      }
-    }
+    // --- Behind the players and ball: ground shadow, far side, base frame ---
+    panel(g, [at(0, -half, 0), at(GOAL_D + 8, -half + 8, 0), at(GOAL_D + 8, half + 12, 0), at(0, half + 6, 0)], P.ink, 0.24);
+    sideNet(g, -half);
+    const base = isCyber ? teamCol : shade(teamCol, 1.08);
+    tube(g, [at(0, -half, 0), at(GOAL_D, -half, 0), at(GOAL_D, half, 0), at(0, half, 0)], 5, base);
+    const metal = isCyber ? teamCol : 0xf4f5f2;
+    tube(g, [at(GOAL_D, -half, 0), at(ROOF_D, -half, GOAL_Z), at(0, -half, GOAL_Z)], 4, metal);
+    tube(g, [at(0, -half, 0), at(0, -half, GOAL_Z)], 8, metal);
 
-    // Back base frame bar with kitchen-war ink outline
-    if (!isCyber) {
-      g.lineStyle(11, P.ink, 0.9);
-      g.moveTo(lineX, yTop);
-      g.lineTo(backX + displaceX(backX, yTop) * 0.35, yTop);
-      g.lineTo(backX + displaceX(backX, (yTop + yBot) / 2) * 0.4, (yTop + yBot) / 2);
-      g.lineTo(backX + displaceX(backX, yBot) * 0.35, yBot);
-      g.lineTo(lineX, yBot);
-    }
-
-    g.lineStyle(6, frameCol, 1);
-    g.moveTo(lineX, yTop);
-    g.lineTo(backX + displaceX(backX, yTop) * 0.35, yTop);
-    g.lineTo(backX + displaceX(backX, (yTop + yBot) / 2) * 0.4, (yTop + yBot) / 2);
-    g.lineTo(backX + displaceX(backX, yBot) * 0.35, yBot);
-    g.lineTo(lineX, yBot);
-
-    // 2.5D Front Goalposts & Elevated Crossbar in `topG` (renders cleanly over ball/keepers at mouth!)
-    const postLift = -14;
-    if (!isCyber) {
-      topG.lineStyle(12, P.ink, 0.95);
-      topG.moveTo(lineX, yTop + postLift);
-      topG.lineTo(lineX, yBot + postLift);
-    }
-    topG.lineStyle(6.5, isCyber ? frameCol : P.creamLight, 1);
-    topG.moveTo(lineX, yTop + postLift);
-    topG.lineTo(lineX, yBot + postLift);
-
-    // Chunky Post Caps (Top & Bottom)
-    for (const py of [yTop, yBot]) {
-      topG.lineStyle(3, P.ink, 0.95);
-      topG.beginFill(frameCol, 1);
-      topG.drawCircle(lineX, py, 7.5);
-      topG.endFill();
-
-      topG.lineStyle(0);
-      topG.beginFill(P.creamLight, 0.85);
-      topG.drawCircle(lineX - 2, py - 2, 2.5);
-      topG.endFill();
-    }
+    // --- In front of anything inside the goal: cloth, near side, near post and crossbar ---
+    const lines: Pt[][] = [];
+    for (let c = 1; c < cols; c++) lines.push(Array.from({ length: rows + 1 }, (_, r) => cloth(r / rows, c / cols)));
+    for (let r = 1; r < rows; r++) lines.push(Array.from({ length: cols + 1 }, (_, c) => cloth(r / rows, c / cols)));
+    cords(topG, lines);
+    sideNet(topG, half);
+    tube(topG, [at(GOAL_D, half, 0), at(ROOF_D, half, GOAL_Z), at(0, half, GOAL_Z)], 4, metal);
+    tube(topG, [at(0, half, 0), at(0, half, GOAL_Z), at(0, -half, GOAL_Z)], 8, metal);
   };
 
   drawSingleGoal(false);

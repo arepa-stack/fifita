@@ -10,6 +10,9 @@
  * - Independent `musicVolume` & `sfxVolume` (0..1) persisted in `localStorage`.
  */
 
+import type { MapThemeId } from '../render/stadiumView';
+import { renderCrowd, type CrowdVoices } from './crowdVoices';
+
 const STORAGE_KEY = 'striker_office_audio_v1';
 const UNLOCK_EVENTS = ['pointerup', 'touchend', 'click', 'keydown'] as const;
 
@@ -117,7 +120,9 @@ class SoundEngine {
       window.addEventListener(ev, handler, { passive: true, capture: true });
     }
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && this.ctx && this.ctx.state === 'suspended') {
+      // The stadium must not keep murmuring in a pocket
+      if (document.visibilityState === 'hidden') this.ctx?.suspend().catch(() => {});
+      else if (this.ctx && this.ctx.state !== 'running') {
         this.ctx.resume().catch(() => {});
       }
     });
@@ -152,6 +157,9 @@ class SoundEngine {
       this.sfxBus.connect(this.masterGain);
 
       this.noiseBuf = this.buildNoiseBuffer(this.ctx);
+      this.crowdBus = this.ctx.createGain();
+      this.crowdBus.connect(this.sfxBus);
+      renderCrowd().then((v) => { this.crowd = v; }).catch(() => {}); // without voices the rest still sounds
       this.applyVolumes();
       this.startScheduler();
     }
@@ -231,7 +239,7 @@ class SoundEngine {
   private applyVolumes(): void {
     if (!this.ctx || !this.masterGain || !this.musicBus || !this.sfxBus) return;
     const now = this.ctx.currentTime;
-    this.masterGain.gain.setTargetAtTime(this.prefs.muted ? 0 : 1, now, 0.02);
+    this.masterGain.gain.setTargetAtTime(this.prefs.muted ? 0 : 0.85, now, 0.02);
 
     // During match play, keep music noticeably lower so kicks, tackles, saves & goals shine!
     const sceneScale = this.scene === 'lobby' ? 0.42 : this.scene === 'urgent' ? 0.22 : 0.16;
@@ -438,7 +446,7 @@ class SoundEngine {
     g.gain.exponentialRampToValueAtTime(0.0008, t + 0.005 + hold + decay);
 
     osc.connect(g);
-    g.connect(this.sfxBus);
+    g.connect(this.out(ctx));
     osc.start(t);
     osc.stop(t + 0.02 + hold + decay);
   }
@@ -458,6 +466,7 @@ class SoundEngine {
     const t = ctx.currentTime + delay;
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuf;
+    src.loop = true; // some whooshes outlast the buffer
 
     const filt = ctx.createBiquadFilter();
     filt.type = filterType;
@@ -475,9 +484,185 @@ class SoundEngine {
 
     src.connect(filt);
     filt.connect(g);
-    g.connect(this.sfxBus);
-    src.start(t);
+    g.connect(this.out(ctx));
+    src.start(t, Math.random() * 0.8);
     src.stop(t + 0.02 + hold + decay);
+  }
+
+  private pan = 0;
+  private out(ctx: AudioContext): AudioNode {
+    if (Math.abs(this.pan) < 0.06) return this.sfxBus!;
+    const p = ctx.createStereoPanner();
+    p.pan.value = this.pan;
+    p.connect(this.sfxBus!);
+    return p;
+  }
+
+  /** Plays whatever `fn` triggers from one side: -1 left, 1 right. */
+  public from(pan: number, fn: () => void): void {
+    this.pan = Math.max(-0.8, Math.min(0.8, pan));
+    fn();
+    this.pan = 0;
+  }
+
+  // =========================================================================
+  // STADIUM: CROWD, ARENA AMBIENCE, FOOTSTEPS AND BALL
+  // =========================================================================
+  private crowdBus: GainNode | null = null;
+  private crowd: CrowdVoices | null = null;
+  private murmur: { gain: GainNode; tone: BiquadFilterNode } | null = null;
+  private bed: { theme: MapThemeId; gain: GainNode; stop: () => void } | null = null;
+  private crowdLevel = -1;
+  private nextExtra = 6;
+
+  /** Every frame. `level` 0 (silence) .. 1 (everybody on their feet). */
+  public ambience(theme: MapThemeId, level: number, dt: number): void {
+    const ctx = this.ready();
+    if (!ctx || !this.crowdBus) return;
+    if (level > 0 && !this.murmur && this.crowd) {
+      const src = ctx.createBufferSource(), tone = ctx.createBiquadFilter(), gain = ctx.createGain();
+      src.buffer = this.crowd.murmur; src.loop = true;
+      tone.type = 'lowpass'; tone.frequency.value = 900; gain.gain.value = 0;
+      src.connect(tone).connect(gain).connect(this.crowdBus);
+      src.start();
+      this.murmur = { gain, tone };
+      this.crowdLevel = -1;
+    }
+    if (level > 0 && this.bed?.theme !== theme) { this.bed?.stop(); this.bed = this.startBed(ctx, theme); this.crowdLevel = -1; }
+    if (Math.abs(level - this.crowdLevel) > 0.02 || (level === 0 && this.crowdLevel !== 0)) {
+      this.crowdLevel = level;
+      const now = ctx.currentTime, slow = level === 0 ? 0.8 : 0.35;
+      this.murmur?.gain.gain.setTargetAtTime(level * 2.4, now, slow);
+      this.murmur?.tone.frequency.setTargetAtTime(700 + level * 3600, now, slow); // distant talk opens up into a roar
+      this.bed?.gain.gain.setTargetAtTime(level > 0 ? 2 : 0, now, 0.6);
+    }
+    if (level <= 0.2) return;
+    this.nextExtra -= dt;
+    if (this.nextExtra > 0) return;
+    this.nextExtra = theme === 'selva' ? 2.5 + Math.random() * 4 : 9 + Math.random() * 9;
+    if (theme === 'selva' && Math.random() < 0.75) this.bird();
+    else this.clapAlong();
+  }
+
+  private startBed(ctx: AudioContext, theme: MapThemeId): NonNullable<SoundEngine['bed']> {
+    const gain = ctx.createGain(), nodes: AudioScheduledSourceNode[] = [];
+    gain.gain.value = 0;
+    gain.connect(this.sfxBus!);
+    const air = (type: BiquadFilterType, freq: number, q: number, v: number, sway: number, rate: number) => {
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+      src.buffer = this.noiseBuf; src.loop = true;
+      f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = v;
+      lfo.frequency.value = rate; depth.gain.value = v * sway;
+      lfo.connect(depth).connect(g.gain);
+      src.connect(f).connect(g).connect(gain);
+      src.start(); lfo.start(); nodes.push(src, lfo);
+    };
+    if (theme === 'clasica') { air('highpass', 5200, 0.5, 0.012, 0.5, 0.31); air('bandpass', 900, 0.6, 0.012, 0.4, 0.13); } // griddle and extractor
+    else if (theme === 'selva') { air('bandpass', 5400, 14, 0.035, 0.95, 13); air('bandpass', 620, 0.6, 0.022, 0.7, 0.12); } // crickets and leaves
+    else if (theme === 'despensa') { air('bandpass', 480, 2.2, 0.06, 0.8, 0.11); air('bandpass', 1250, 5, 0.018, 0.9, 0.17); } // icy draught
+    else {
+      air('highpass', 6500, 0.7, 0.006, 0.6, 7);
+      for (const hz of [55, 55.4, 110.3]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = hz > 100 ? 'triangle' : 'sawtooth'; o.frequency.value = hz; g.gain.value = 0.014; o.connect(g).connect(gain); o.start(); nodes.push(o); } // neon hum
+    }
+    return { theme, gain, stop: () => { gain.gain.setTargetAtTime(0, ctx.currentTime, 0.2); for (const n of nodes) n.stop(ctx.currentTime + 1.2); } };
+  }
+
+  private bird(): void {
+    const f = 1900 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 4), up = Math.random() < 0.5;
+    this.from(Math.random() * 1.6 - 0.8, () => { for (let i = 0; i < n; i++) this.tone('sine', f, f * (up ? 1.35 : 0.72), 0.02, 0.07, 0.035, i * 0.13); });
+  }
+
+  /** Pam, pam, pam-pam-pam. */
+  private clapAlong(): void {
+    for (const at of [0, 0.42, 0.84, 1.05, 1.26, 1.68, 2.1, 2.52, 2.73, 2.94]) for (let i = 0; i < 4; i++) this.from(i * 0.45 - 0.7, () => this.noiseBurst('bandpass', 1000 + Math.random() * 900, 1.3, 0.004, 0.05, 0.028, at + Math.random() * 0.035));
+  }
+
+  public crowdReact(kind: 'cheer' | 'ooh', volume: number, rate = 1): void {
+    const ctx = this.ready();
+    if (!ctx || !this.crowd || !this.crowdBus) return;
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = this.crowd[kind]; src.playbackRate.value = rate * (0.97 + Math.random() * 0.06); g.gain.value = volume;
+    src.connect(g).connect(this.crowdBus);
+    src.start();
+  }
+
+  public playStep(theme: MapThemeId, volume: number): void {
+    const v = volume * (0.8 + Math.random() * 0.4), p = 0.9 + Math.random() * 0.2;
+    if (theme === 'selva') this.noiseBurst('lowpass', 620 * p, 0.8, 0.008, 0.05, 0.3 * v);
+    else if (theme === 'despensa') { this.noiseBurst('bandpass', 2600 * p, 1.4, 0.006, 0.045, 0.16 * v); this.tone('sine', 150 * p, 80, 0.006, 0.04, 0.12 * v); }
+    else { this.tone('sine', 190 * p, 85, 0.006, 0.04, 0.2 * v); this.noiseBurst('bandpass', 1700 * p, 1.6, 0.003, 0.022, 0.13 * v); }
+  }
+
+  /** Boot nudging the ball along. */
+  public playTouch(volume = 1): void {
+    const p = 0.92 + Math.random() * 0.16;
+    this.tone('sine', 215 * p, 95, 0.008, 0.05, 0.2 * volume);
+    this.noiseBurst('bandpass', 1150 * p, 1.5, 0.004, 0.025, 0.09 * volume);
+  }
+
+  /** `taps`: seconds until each touch of the captured dribble. */
+  public playSkill(taps: readonly number[], air: 'swish' | 'spin' | 'rise', volume = 1): void {
+    taps.forEach((t, i) => {
+      const p = 0.95 + i * 0.07;
+      this.tone('sine', 290 * p, 110, 0.012, 0.055, 0.34 * volume, t);
+      this.noiseBurst('bandpass', 1700 * p, 1.4, 0.006, 0.035, 0.18 * volume, t);
+    });
+    const last = taps[taps.length - 1] ?? 0.3;
+    if (air === 'spin') this.noiseBurst('bandpass', 500, 2.2, last * 0.6, 0.28, 0.26 * volume, 0.04, 2100);
+    else if (air === 'rise') { this.noiseBurst('bandpass', 600, 1.8, 0.1, 0.32, 0.22 * volume, taps[0], 2600); this.tone('sine', 420, 1050, 0.08, 0.26, 0.1 * volume, taps[0]); }
+    else for (const t of taps.slice(0, 2)) this.noiseBurst('bandpass', 2300, 1.6, 0.02, 0.11, 0.17 * volume, t, 900);
+  }
+
+  /** Ball against post or bar. */
+  public playPost(): void {
+    this.duckMusic(0.35, 0.3, 0.35);
+    this.tone('sine', 300, 90, 0.015, 0.09, 0.4);
+    for (const [hz, v] of [[523, 0.12], [1387, 0.1], [2210, 0.06], [3390, 0.03]] as const) this.tone('sine', hz, hz * 0.995, 0.02, 0.75, v);
+    this.crowdReact('ooh', 0.8);
+  }
+
+  public playTurbo(): void { this.noiseBurst('bandpass', 420, 1.1, 0.05, 0.3, 0.24, 0, 2400); this.tone('sawtooth', 110, 260, 0.05, 0.2, 0.1); }
+
+  /** The special shot (or the captain's) is loaded. */
+  public playPowerReady(mega: boolean): void {
+    (mega ? [659, 988, 1319, 1976] : [784, 1175]).forEach((hz, i) => { this.tone('triangle', hz, hz, 0.05, 0.22, 0.17, i * 0.075); this.tone('sine', hz * 2, hz * 2, 0.03, 0.2, 0.06, i * 0.075); });
+  }
+
+  public playCountdown(left: number): void { this.tone('square', left <= 3 ? 1175 : 880, left <= 3 ? 1175 : 880, 0.05, 0.07, left <= 3 ? 0.15 : 0.09); }
+
+  public playHazard(kind: string, warning: boolean): void {
+    if (warning) {
+      if (kind === 'fruit_drop') this.tone('sine', 1500, 420, 0.75, 0.5, 0.13); // something is falling
+      else for (let i = 0; i < 3; i++) this.tone('square', 640, 640, 0.04, 0.05, 0.075, i * 0.2);
+    } else if (kind === 'burner') { this.noiseBurst('bandpass', 380, 0.8, 0.5, 1.4, 0.34, 0, 950); this.noiseBurst('highpass', 3500, 0.7, 0.3, 1.3, 0.05); }
+    else if (kind === 'fruit_drop') { this.tone('sine', 150, 42, 0.04, 0.22, 0.55); this.noiseBurst('lowpass', 900, 0.8, 0.03, 0.18, 0.4); }
+    else if (kind === 'ice_patch') { this.noiseBurst('highpass', 3200, 1.6, 0.05, 0.3, 0.16); this.tone('triangle', 2300, 3100, 0.03, 0.25, 0.08); }
+    else { this.tone('sawtooth', 95, 190, 0.3, 0.5, 0.14); this.tone('square', 1900, 700, 0.05, 0.3, 0.09); }
+  }
+
+  // --- Goal replay ---------------------------------------------------------
+  public playReplay(moment: 'start' | 'slow' | 'kick' | 'net', seconds: number, hot: boolean): void {
+    if (moment === 'start') { // tape running back
+      this.duckMusic(0.12, 4.5, 0.8);
+      for (let i = 0; i < 6; i++) this.tone('sawtooth', 500 + i * 190, 900 + i * 240, 0.015, 0.03, 0.055, i * 0.055);
+      this.noiseBurst('bandpass', 3200, 2, 0.1, 0.26, 0.2, 0, 700);
+    } else if (moment === 'slow') { // time stretches, a heartbeat
+      this.tone('sine', 260, 48, 0.12, 0.45, 0.3);
+      this.noiseBurst('bandpass', 1500, 1.2, 0.05, 0.45, 0.16, 0, 160);
+    } else if (moment === 'kick') {
+      this.tone('sine', 170, 30, 0.12, 0.7, 0.62);
+      this.tone('triangle', 420, 70, 0.02, 0.2, 0.36);
+      this.noiseBurst('lowpass', 2600, 0.7, 0.03, 0.4, 0.5, 0, 180);
+      // The ball rushes past for as long as it takes to arrive
+      const fly = Math.max(0.3, seconds);
+      this.noiseBurst('bandpass', hot ? 380 : 520, hot ? 0.8 : 1.6, fly * 0.7, fly * 0.4, hot ? 0.42 : 0.24, 0.12, hot ? 1500 : 1900);
+      if (hot) this.tone('sawtooth', 70, 150, fly * 0.7, fly * 0.4, 0.13, 0.12);
+      for (let i = 0; i * 0.62 < fly - 0.25; i++) { this.tone('sine', 62, 40, 0.03, 0.12, 0.4, 0.35 + i * 0.62); this.tone('sine', 56, 38, 0.03, 0.1, 0.28, 0.51 + i * 0.62); }
+    } else {
+      this.noiseBurst('bandpass', 2600, 0.9, 0.08, 0.5, 0.42, 0, 700);
+      this.tone('sine', 120, 45, 0.03, 0.2, 0.4);
+      this.crowdReact('cheer', 0.95, 0.94);
+    }
   }
 
   // =========================================================================
@@ -663,6 +848,7 @@ class SoundEngine {
     // Heroic save chord sting
     this.tone('triangle', 587, 880, 0.05, 0.16, 0.26, 0.04);
     this.tone('triangle', 880, 1175, 0.06, 0.2, 0.24, 0.09);
+    this.crowdReact('ooh', 0.7);
   }
 
   /** Subtle ball ground bounce or wooden/glass wall ricochet. */
@@ -696,8 +882,7 @@ class SoundEngine {
       this.tone('triangle', hz * 0.5, hz * 0.5, 0.34, 0.4, 0.2, 0.06 + i * 0.07);
     });
 
-    // Synthesized stadium crowd cheer swell
-    this.noiseBurst('bandpass', 1150, 0.65, 0.55, 0.65, 0.34, 0.08, 1650);
+    this.crowdReact('cheer', 0.85);
   }
 
   /** Rival scores: dramatic descending brass horn + crowd groan. */
@@ -706,7 +891,7 @@ class SoundEngine {
     this.noiseBurst('bandpass', 1800, 1.1, 0.04, 0.18, 0.3, 0, 700);
     this.tone('sawtooth', 311.13, 293.66, 0.22, 0.25, 0.26, 0.06);
     this.tone('sawtooth', 261.63, 207.65, 0.34, 0.38, 0.28, 0.28);
-    this.noiseBurst('bandpass', 720, 0.9, 0.35, 0.45, 0.22, 0.12, 420);
+    this.crowdReact('ooh', 0.95, 0.8); // the home end groans
   }
 
   /** Special item spawn & pickup sounds! */
@@ -741,6 +926,7 @@ class SoundEngine {
   public playMatchResult(outcome: 'win' | 'draw' | 'loss'): void {
     this.playWhistle('fulltime');
     if (outcome === 'win') {
+      this.crowdReact('cheer', 0.85);
       const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
       notes.forEach((hz, i) => {
         this.tone('triangle', hz, hz, 0.12, 0.24, 0.26, 0.85 + i * 0.09);
@@ -766,8 +952,92 @@ class SoundEngine {
     this.tone('triangle', 880, 1174.66, 0.03, 0.1, 0.2, 0.06);
   }
 
+  private lastClick = 0;
   public playUiClick(): void {
+    // Buttons click from one shared listener and some also ask for it themselves
+    if (performance.now() - this.lastClick < 60) return;
+    this.lastClick = performance.now();
     this.tone('triangle', 720, 540, 0.01, 0.035, 0.15);
+  }
+
+  /** Lofted lob pass / through-chip for Sega Soccer Slam aerial volleys! */
+  public playLobPass(): void {
+    this.tone('sine', 290, 460, 0.03, 0.11, 0.34);
+    this.noiseBurst('bandpass', 1750, 1.3, 0.02, 0.08, 0.22, 0, 900);
+  }
+
+  /** Dribble Duel Won! Anime spark impact + triumphant interval! */
+  public playDuelWin(): void {
+    this.duckMusic(0.32, 0.22, 0.25);
+    this.tone('square', 440, 880, 0.03, 0.09, 0.26);
+    this.tone('triangle', 880, 1318.5, 0.05, 0.15, 0.3, 0.04);
+    this.tone('triangle', 1318.5, 1760, 0.05, 0.16, 0.26, 0.08);
+    this.noiseBurst('highpass', 2600, 1.4, 0.03, 0.11, 0.28);
+    this.crowdReact('cheer', 0.35, 1.1);
+  }
+
+  /** Super Mario Strikers heavy body-check / shoulder charge! */
+  public playBodyCheck(): void {
+    this.tone('sine', 195, 58, 0.035, 0.13, 0.48);
+    this.noiseBurst('lowpass', 1200, 1.0, 0.025, 0.09, 0.3);
+  }
+
+  /** Mario Strikers Electrified Perimeter Fence zap! */
+  public playElectricFence(): void {
+    this.duckMusic(0.35, 0.25, 0.28);
+    this.tone('sawtooth', 160, 90, 0.08, 0.22, 0.38);
+    this.tone('square', 1480, 420, 0.05, 0.14, 0.3);
+    this.tone('square', 980, 1920, 0.05, 0.14, 0.28, 0.06);
+    this.noiseBurst('highpass', 2500, 1.2, 0.07, 0.2, 0.36);
+  }
+
+  /** Sega Soccer Slam Aerial Spotlight Volley cannon! */
+  public playSpotlightVolley(): void {
+    this.stopChargeSound();
+    this.duckMusic(0.24, 0.32, 0.38);
+    this.tone('triangle', 740, 1480, 0.04, 0.11, 0.28);
+    this.tone('sine', 420, 48, 0.06, 0.24, 0.62, 0.04);
+    this.noiseBurst('bandpass', 2100, 0.9, 0.09, 0.26, 0.44, 0.04, 380);
+  }
+
+  /** Captain Tsubasa / Inazuma Eleven Cinematic Cut-In Slash! */
+  public playAnimeCutIn(): void {
+    this.duckMusic(0.18, 0.48, 0.42);
+    this.noiseBurst('highpass', 2900, 1.2, 0.04, 0.18, 0.36);
+    this.tone('sawtooth', 330, 660, 0.06, 0.18, 0.3);
+    this.tone('triangle', 660, 1320, 0.08, 0.24, 0.32, 0.05);
+  }
+
+  /** Mario Strikers Charged Captain Mega-Strike multi-ball split launch! */
+  public playMegaStrikeLaunch(count = 4): void {
+    this.stopChargeSound();
+    this.duckMusic(0.15, 0.85, 0.5);
+    this.tone('sawtooth', 220, 1120, 0.1, 0.18, 0.36);
+    for (let i = 0; i < count; i++) {
+      const delay = 0.06 + i * 0.11;
+      this.tone('sine', 420 + i * 55, 58, 0.04, 0.16, 0.5, delay);
+      this.noiseBurst('bandpass', 2300, 0.9, 0.05, 0.16, 0.36, delay, 480);
+    }
+  }
+
+  /** Goalkeeper Spirit Guard Break shatter! */
+  public playGuardBreak(): void {
+    this.tone('square', 1120, 210, 0.05, 0.2, 0.34);
+    this.noiseBurst('highpass', 3100, 1.5, 0.06, 0.22, 0.38);
+  }
+
+  /** Arena hazard burn/laser/fruit impact! */
+  public playHazardHit(): void {
+    this.tone('sawtooth', 360, 110, 0.04, 0.16, 0.34);
+    this.noiseBurst('bandpass', 1800, 1.1, 0.04, 0.15, 0.32);
+  }
+
+  /** Ganbare! Super Strikers / Inazuma RPG Level-Up Fanfare! */
+  public playLevelUp(): void {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((hz, i) => {
+      this.tone('triangle', hz, hz * 1.02, 0.05, 0.16, 0.26, i * 0.065);
+    });
   }
 }
 

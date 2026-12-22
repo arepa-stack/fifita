@@ -5,37 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#2b1430" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icon-180.png" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <title>STRIKER OFFICE 5v5 — Kitchen-War Edition (PixiJS + 3D GLB + Audio)</title>
+  <title>STRIKER OFFICE — World Strikers Anime &amp; Arcade Edition</title>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- Top Navigation -->
-  <header class="sticky top-0 z-40 bg-[#2b1430]/95 backdrop-blur border-b-4 border-[#ffd58b] px-4 py-2.5 shadow-lg">
+  <header id="top-header" class="sticky top-0 z-40 bg-[#2b1430]/95 backdrop-blur border-b-4 border-[#ffd58b] px-4 py-2.5 shadow-lg">
     <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#fec163] via-[#fa9551] to-[#f55653] border-2 border-[#2b1430] flex items-center justify-center font-black text-[#2b1430] text-xl shadow-[0_3px_0_#190a1d]">
-          🍳
+          ⚡
         </div>
         <div>
           <h1 class="font-kitchen tracking-wider text-lg sm:text-xl leading-none uppercase kw-text-outline">
             <span class="text-[#9fd8cb]">STRIKER</span>
             <span class="text-[#ffedc9]">OFFICE</span>
-            <span class="text-[#fec163]">5v5</span>
+            <span id="header-format-tag" class="text-[#fec163]">WORLD 5v5</span>
           </h1>
-          <p class="text-[11px] text-[#ffd58b]/85 font-bold tracking-wide">TEXTURAS KITCHEN-WAR • HÉROES 3D GLB • AUDIO &amp; SFX</p>
+          <p class="text-[11px] text-[#ffd58b]/85 font-bold tracking-wide">ANIME SUPERTÉCNICAS • MEGATIROS • TRAMPAS • DUELOS &amp; RPG</p>
         </div>
       </div>
 
       <nav class="flex items-center gap-1.5 bg-[#1c0c20] p-1 rounded-xl border-2 border-[#ffd58b]/60">
         <button data-tab="arena" class="tab-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-black text-[#ffedc9] transition">
-          🏟️ Arena 5v5
+          🏟️ Cancha
         </button>
         <button data-tab="team" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-black text-[#ffedc9] transition">
-          🏋️ Mi Equipo
+          👑 Equipo &amp; RPG
         </button>
         <button data-tab="league" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-black text-[#ffedc9] transition">
-          🏆 Liga
+          🌍 World Cup
         </button>
       </nav>
 
@@ -51,39 +55,56 @@
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-3">
+  <main id="app-main" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-3">
 
     <!-- TAB 1: PIXIJS ARENA -->
     <section id="tab-arena" class="space-y-3">
 
       <!-- Match Header Controls -->
       <div id="match-top-bar" class="flex flex-wrap items-center justify-between gap-2 kw-card rounded-xl px-3 py-2 text-xs">
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <span class="font-black text-[#fec163] uppercase">Arena:</span>
-          <select id="map-select" class="bg-[#1c0c20] border-2 border-[#ffd58b] rounded-lg px-2.5 py-1 text-[#ffedc9] font-black">
-            <option value="clasica" selected>🍳 Cocina Clásica (Kitchen-War)</option>
-            <option value="selva">🌴 Selva Frutal (Kitchen-War)</option>
-            <option value="despensa">❄️ Cámara Fría (Kitchen-War)</option>
-            <option value="cyberpunk">🌃 Cyber Cocina Neo-Office</option>
+          <select id="map-select" class="bg-[#1c0c20] border-2 border-[#ffd58b] rounded-lg px-2 py-1 text-[#ffedc9] font-black">
+            <option value="clasica" selected>🍳 Cocina Wok (Quemadores)</option>
+            <option value="selva">🌴 Selva Frutal (Cocos)</option>
+            <option value="despensa">❄️ Cámara Fría (Hielo)</option>
+            <option value="cyberpunk">🌃 Cyber Neo-Office (Láser)</option>
           </select>
-          <span class="font-black text-[#9fd8cb] uppercase ml-1">Modo:</span>
+
+          <select id="format-select" title="Jugadores por equipo" class="bg-[#1c0c20] border-2 border-[#fec163] rounded-lg px-2 py-1 text-[#fec163] font-black">
+            <option value="1v1">👤 1 vs 1 (sin portero)</option>
+            <option value="2v2">👥 2 vs 2</option>
+            <option value="3v3">🔥 3 vs 3</option>
+            <option value="4v4">⚡ 4 vs 4</option>
+            <option value="5v5" selected>⚽ 5 vs 5</option>
+          </select>
+
+          <select id="hazards-select" title="Trampas de Estadio estilo Mario Strikers Charged" class="bg-[#1c0c20] border-2 border-[#fa9551] rounded-lg px-2 py-1 text-[#fa9551] font-bold">
+            <option value="on" selected>⚠️ Trampas: ON</option>
+            <option value="off">🛡️ Solo Valla Eléc.</option>
+          </select>
+
           <select id="match-mode-select" class="bg-[#1c0c20] border-2 border-[#6fb3b7] rounded-lg px-2 py-1 text-[#9fd8cb] font-bold">
-            <option value="league">🏆 Liga del Almuerzo</option>
-            <option value="friendly">🤝 Amistoso 5v5</option>
+            <option value="league">🌍 World Fighters Cup</option>
+            <option value="friendly">🤝 Amistoso Libre</option>
           </select>
-          <span class="font-black text-[#ff8a7a] uppercase ml-1">IA:</span>
+
+          <select id="rival-select" title="Selección Rival" class="bg-[#1c0c20] border-2 border-[#c2d368] rounded-lg px-2 py-1 text-[#c2d368] font-bold"></select>
+
           <select id="difficulty-select" class="bg-[#1c0c20] border-2 border-[#f55653] rounded-lg px-2 py-1 text-[#ff8a7a] font-bold">
-            <option value="easy">Fácil (Chill)</option>
-            <option value="normal" selected>Normal (Almuerzo)</option>
-            <option value="hard">Leyenda (Final)</option>
+            <option value="easy">IA Fácil</option>
+            <option value="normal" selected>IA Normal</option>
+            <option value="hard">IA Campeón</option>
           </select>
         </div>
-        <div class="hidden lg:flex items-center gap-2.5 text-[#ffedc9]/85 font-bold">
-          <span><kbd class="px-1.5 py-0.5 bg-[#1c0c20] border border-[#ffd58b]/60 rounded text-[#fec163]">WASD</kbd> Mover</span>
-          <span><kbd class="px-1.5 py-0.5 bg-[#1c0c20] border border-[#9fd8cb]/60 rounded text-[#9fd8cb]">J</kbd> Pase / Cambiar</span>
-          <span><kbd class="px-1.5 py-0.5 bg-[#1c0c20] border border-[#ff8a7a]/60 rounded text-[#ff8a7a]">K / Esp</kbd> Tiro / Barrida 🛝</span>
-          <span><kbd class="px-1.5 py-0.5 bg-[#1c0c20] border border-[#fec163]/60 rounded text-[#fec163]">L / Shift</kbd> Nitro</span>
-          <span><kbd class="px-1.5 py-0.5 bg-[#1c0c20] border border-[#ffd58b]/60 rounded text-[#ffd58b]">M</kbd> Mute</span>
+
+        <div class="hidden xl:flex items-center gap-2 text-[11px] text-[#ffedc9]/90 font-bold">
+          <span><kbd class="px-1 py-0.5 bg-[#1c0c20] border border-[#ffd58b]/60 rounded text-[#fec163]">WASD</kbd> Mover</span>
+          <span><kbd class="px-1 py-0.5 bg-[#1c0c20] border border-[#9fd8cb]/60 rounded text-[#9fd8cb]">J</kbd> Pase</span>
+          <span><kbd class="px-1 py-0.5 bg-[#1c0c20] border border-[#c2d368]/60 rounded text-[#c2d368]">Q</kbd> Centro</span>
+          <span><kbd class="px-1 py-0.5 bg-[#1c0c20] border border-[#f472b6]/60 rounded text-[#f472b6]">E</kbd> Regate/Choque <kbd class="px-1 py-0.5 bg-[#1c0c20] border border-[#f472b6]/60 rounded text-[#f472b6]">1-4</kbd> Sombrero, cortes y media vuelta</span>
+          <span><kbd class="px-1 py-0.5 bg-[#1c0c20] border border-[#ff8a7a]/60 rounded text-[#ff8a7a]">K/Esp</kbd> Tiro/Mega/Barrida</span>
+          <span><kbd class="px-1 py-0.5 bg-[#1c0c20] border border-[#fec163]/60 rounded text-[#fec163]">Shift</kbd> Nitro</span>
         </div>
       </div>
 
@@ -91,39 +112,77 @@
       <div id="arena-wrapper">
         <div id="pixi-container"></div>
 
+        <!-- ANIME CINEMATIC CUT-IN OVERLAY (Captain Tsubasa + Inazuma Eleven + Mega-Strike!) -->
+        <div id="anime-cutin" class="hidden">
+          <div id="cutin-strip" class="flex items-center gap-2">
+            <div id="cutin-icon" class="text-xl">🔥</div>
+            <div class="min-w-0 text-left leading-tight">
+              <div id="cutin-meta" class="text-[9px] font-black uppercase tracking-wide text-[#fec163] truncate">
+                <span id="cutin-player">NALUFFY</span> · <span id="cutin-badge">SUPERTÉCNICA</span>
+              </div>
+              <div id="cutin-tech" class="font-kitchen text-sm sm:text-base text-[#ffedc9]">GOMU-RASEN METEORO</div>
+            </div>
+          </div>
+        </div>
+
         <!-- TOP HUD -->
         <div id="hud-top-bar" class="absolute top-2 left-2 right-2 z-20 flex items-start justify-between pointer-events-none gap-2">
-          <!-- Scoreboard -->
+          <!-- Scoreboard + Goalkeeper Spirit Gauges (Tsubasa RONC!) -->
           <div id="hud-scoreboard" class="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-[#2b1430]/92 backdrop-blur border-2 border-[#ffd58b] rounded-xl px-3 py-1.5 shadow-[0_4px_0_#190a1d]">
-            <div class="text-right">
-              <div id="hud-home-name" class="text-[10px] sm:text-xs font-black text-[#9fd8cb] uppercase tracking-wider">DEV STRIKERS</div>
+            <div class="text-right min-w-[68px]">
+              <div id="hud-home-name" class="text-[10px] sm:text-xs font-black text-[#9fd8cb] uppercase tracking-wider truncate">DEV STRIKERS</div>
               <div id="hud-home-score" class="font-kitchen text-xl sm:text-2xl leading-none text-[#ffedc9]">0</div>
+              <div class="mt-0.5 flex items-center justify-end gap-1" title="Espíritu de tu Portero">
+                <span class="text-[8px] font-black text-[#9fd8cb]">🧤SP</span>
+                <div class="w-11 h-1.5 bg-[#1c0c20] rounded-full overflow-hidden border border-[#9fd8cb]/50">
+                  <div id="hud-home-gk-sp" class="h-full bg-[#9fd8cb] transition-all" style="width: 100%"></div>
+                </div>
+              </div>
             </div>
+
             <div class="px-2.5 py-1 rounded-lg bg-[#1c0c20] border-2 border-[#fa9551] text-center min-w-[58px]">
               <div id="hud-timer" class="text-sm sm:text-base font-mono font-black text-[#fec163]">01:30</div>
               <div id="hud-map-badge" class="text-[9px] text-[#9fd8cb] font-black uppercase tracking-widest">COCINA</div>
             </div>
-            <div class="text-left">
-              <div id="hud-away-name" class="text-[10px] sm:text-xs font-black text-[#ff8a7a] uppercase tracking-wider">QA UNITED</div>
+
+            <div class="text-left min-w-[68px]">
+              <div id="hud-away-name" class="text-[10px] sm:text-xs font-black text-[#ff8a7a] uppercase tracking-wider truncate">NIPPON XI</div>
               <div id="hud-away-score" class="font-kitchen text-xl sm:text-2xl leading-none text-[#ffedc9]">0</div>
+              <div class="mt-0.5 flex items-center gap-1" title="Espíritu del Portero Rival (¡Rómpelo para golear!)">
+                <div class="w-11 h-1.5 bg-[#1c0c20] rounded-full overflow-hidden border border-[#ff8a7a]/50">
+                  <div id="hud-away-gk-sp" class="h-full bg-[#ff8a7a] transition-all" style="width: 100%"></div>
+                </div>
+                <span class="text-[8px] font-black text-[#ff8a7a]">SP🧤</span>
+              </div>
             </div>
           </div>
 
-          <!-- Center Status / Active Item / Super Meter -->
-          <div id="hud-super-box" class="hidden sm:flex flex-col items-center gap-1 bg-[#2b1430]/92 backdrop-blur border-2 border-[#ffd58b] rounded-xl px-3 py-1.5 min-w-[200px] shadow-[0_4px_0_#190a1d]">
+          <!-- Center Status / Spirit + Super/Mega Meter + Street Combo & Ball Charge -->
+          <div id="hud-super-box" class="hidden sm:flex flex-col items-center gap-1 bg-[#2b1430]/92 backdrop-blur border-2 border-[#ffd58b] rounded-xl px-3 py-1.5 min-w-[230px] shadow-[0_4px_0_#190a1d]">
             <div class="flex items-center justify-between w-full text-[10px] font-black gap-2">
-              <span id="hud-controlled-name" class="text-[#9fd8cb] truncate">Naluffy (DEL)</span>
+              <span id="hud-controlled-name" class="text-[#9fd8cb] truncate">👑 Naluffy (DEL)</span>
               <span id="hud-super-label" class="text-[#fec163] whitespace-nowrap">SÚPER 0%</span>
             </div>
+            <!-- Team Super / Mega-Strike Gauge -->
             <div class="w-full h-2.5 bg-[#1c0c20] rounded-full overflow-hidden border border-[#ffd58b]/60">
               <div id="hud-super-bar" class="h-full bg-gradient-to-r from-[#9fd8cb] via-[#fec163] to-[#f55653] transition-all duration-150" style="width: 0%"></div>
             </div>
-            <div id="hud-buff-pill" class="text-[10px] font-black text-[#fec163] min-h-[14px]"></div>
+            <!-- Controlled Player Spirit (SP) + Street Combo / Ball Charge -->
+            <div class="flex items-center justify-between w-full text-[9px] font-black gap-2">
+              <div class="flex items-center gap-1">
+                <span class="text-[#c2d368]">ESPÍRITU</span>
+                <div class="w-14 h-1.5 bg-[#1c0c20] rounded-full overflow-hidden border border-[#c2d368]/60">
+                  <div id="hud-player-sp-bar" class="h-full bg-[#c2d368]" style="width: 100%"></div>
+                </div>
+              </div>
+              <span id="hud-combo-pill" class="text-[#f472b6] truncate">BALÓN x1.0</span>
+            </div>
+            <div id="hud-buff-pill" class="text-[10px] font-black text-[#fec163] min-h-[12px]"></div>
           </div>
 
           <!-- Top-Right Utility Buttons + Live Sound Menu -->
           <div class="pointer-events-auto relative flex items-center gap-1.5">
-            <button id="btn-quick-map" title="Cambiar Arena Kitchen-War" class="px-2.5 py-1.5 rounded-lg bg-[#c2d368] hover:brightness-105 text-[11px] sm:text-xs font-black text-[#2b1430] kw-pill">
+            <button id="btn-quick-map" title="Cambiar Arena" class="px-2.5 py-1.5 rounded-lg bg-[#c2d368] hover:brightness-105 text-[11px] sm:text-xs font-black text-[#2b1430] kw-pill">
               🍳 Cocina
             </button>
             <button id="btn-sound-menu" title="Menú de Sonido (Música y Efectos)" class="px-2.5 py-1.5 rounded-lg bg-[#fec163] hover:brightness-105 text-[11px] sm:text-xs font-black text-[#2b1430] kw-pill flex items-center gap-1">
@@ -133,6 +192,7 @@
             <button id="btn-landscape-mode" title="Pantalla Completa Horizontal (Teléfono)" class="px-2.5 py-1.5 rounded-lg bg-[#fa9551] hover:brightness-105 text-[11px] sm:text-xs font-black text-[#2b1430] kw-pill">
               📱 Horizontal
             </button>
+            <button id="btn-pause" title="Pausa (P)" class="px-2.5 py-1.5 rounded-lg bg-[#ffedc9] hover:brightness-105 text-[11px] sm:text-xs font-black text-[#2b1430] kw-pill">⏸</button>
             <button id="btn-toggle-touch" title="Mostrar/Ocultar controles táctiles" class="px-2 py-1.5 rounded-lg bg-[#2b1430] hover:bg-[#4a2252] border-2 border-[#ffd58b] text-xs font-black text-[#ffedc9]">
               🕹️
             </button>
@@ -140,7 +200,7 @@
               ⛶ Full
             </button>
 
-            <!-- LIVE SOUND POPOVER (Independent Music & SFX Volume Sliders) -->
+            <!-- LIVE SOUND POPOVER -->
             <div id="sound-popover" class="hidden absolute right-0 top-11 w-64 bg-[#2b1430]/96 backdrop-blur border-3 border-[#ffd58b] rounded-2xl p-3.5 shadow-[0_6px_0_#190a1d,0_16px_32px_rgba(0,0,0,0.6)] z-50 space-y-3 text-left" style="border-width: 3px;">
               <div class="flex items-center justify-between">
                 <span class="font-kitchen text-sm uppercase text-[#ffedc9] tracking-wide">🎵 Mezclador de Audio</span>
@@ -157,15 +217,28 @@
               </div>
               <div class="space-y-1">
                 <div class="flex justify-between text-xs font-black">
-                  <span class="text-[#fec163]">💥 Efectos (Disparos/Goles)</span>
+                  <span class="text-[#fec163]">💥 Efectos (Supertécnicas)</span>
                   <span id="lbl-sfx-vol" class="text-[#ffedc9]">88%</span>
                 </div>
                 <input id="slider-sfx-vol" type="range" min="0" max="100" value="88" class="kw-slider w-full" />
               </div>
               <p class="text-[10px] text-[#ffd58b]/75 font-bold leading-snug">
-                La música baja automáticamente durante el partido para darle protagonismo a los pases, disparos, barridas y goles.
+                La música baja automáticamente durante cut-ins anime, megatiros, vallas eléctricas y goles.
               </p>
             </div>
+          </div>
+        </div>
+
+        <!-- Radar, goal replay and pause -->
+        <canvas id="radar" width="232" height="132" aria-hidden="true"></canvas>
+        <div id="replay-frame"><span class="font-kitchen">● REPETICIÓN</span><span>Toca para seguir</span></div>
+        <div id="pause-menu" class="hidden absolute inset-0 z-40 bg-[#1c0c20]/80 flex items-center justify-center p-3">
+          <div class="kw-card rounded-2xl p-5 text-center space-y-3 w-64" id="pause-card">
+            <h2 class="font-kitchen text-2xl text-[#ffedc9]">PAUSA</h2>
+            <button id="btn-resume" class="w-full py-2.5 rounded-xl bg-[#9fd8cb] text-[#2b1430] font-black text-sm kw-pill">▶ Seguir</button>
+            <button id="btn-view" class="w-full py-2.5 rounded-xl bg-[#fec163] text-[#2b1430] font-black text-sm kw-pill"></button>
+            <div id="pause-bench"></div>
+            <button id="btn-quit" class="w-full py-2.5 rounded-xl bg-[#f55653] text-[#ffedc9] font-black text-sm kw-pill">Terminar partido</button>
           </div>
         </div>
 
@@ -184,14 +257,17 @@
           </button>
         </div>
 
-        <!-- Shot Charge Bar (Sweet-Spot Perfect Fire Zone 72%-92%) -->
-        <div id="charge-bar-wrap" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-20 w-48 sm:w-60 bg-[#2b1430]/95 border-2 border-[#fec163] rounded-xl p-2 pointer-events-none shadow-[0_4px_0_#190a1d]">
+        <!-- Shot Charge Bar (Sweet-Spot 70%-86% + Captain Mega-Strike Zone 88%-100%) -->
+        <div id="charge-bar-wrap" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-20 w-52 sm:w-64 bg-[#2b1430]/95 border-2 border-[#fec163] rounded-xl p-2 pointer-events-none shadow-[0_4px_0_#190a1d]">
           <div class="flex justify-between text-[10px] font-black mb-1">
-            <span class="text-[#ffedc9] uppercase">POTENCIA • ZONA 🔥</span>
+            <span class="text-[#ffedc9] uppercase">POTENCIA • 🔥SUP • 👑MEGA</span>
             <span id="charge-label" class="text-[#fec163]">0%</span>
           </div>
           <div class="w-full h-3.5 bg-[#1c0c20] rounded-full overflow-hidden relative border border-[#ffd58b]/60">
-            <div class="absolute top-0 bottom-0 bg-[#f55653]/55 border-x-2 border-[#ffedc9]" style="left: 72%; width: 20%;"></div>
+            <!-- Perfect / Super Zone (70% - 86%) -->
+            <div class="absolute top-0 bottom-0 bg-[#f55653]/60 border-x-2 border-[#ffedc9]" style="left: 70%; width: 16%;"></div>
+            <!-- Captain Mega-Strike Split Zone (87% - 100%) -->
+            <div class="absolute top-0 bottom-0 bg-[#facc15]/75 border-l-2 border-[#ffffff]" style="left: 87%; width: 13%;"></div>
             <div id="charge-fill" class="h-full bg-gradient-to-r from-[#9fd8cb] via-[#fec163] to-[#f55653] transition-none" style="width: 0%"></div>
           </div>
         </div>
@@ -202,35 +278,47 @@
             <div id="joystick-knob"></div>
           </div>
 
-          <div id="action-buttons-zone" class="pointer-events-auto flex flex-col items-end gap-2.5">
-            <div class="flex items-center gap-2.5">
-              <button id="btn-turbo" class="action-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#fec163] border-3 border-[#2b1430] text-[#2b1430] font-black text-[11px] shadow-[0_4px_0_#2b1430] flex flex-col items-center justify-center" style="border-width: 3px;">
+          <div id="action-buttons-zone" class="pointer-events-auto flex flex-col items-end gap-2">
+            <!-- Top Row: Nitro + Lob Pass (Centro/Spotlight) + Skill Dribble / Body Check -->
+            <div class="flex items-center gap-2">
+              <button id="btn-turbo" class="action-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#fec163] border-3 border-[#2b1430] text-[#2b1430] font-black text-[10px] shadow-[0_4px_0_#2b1430] flex flex-col items-center justify-center" style="border-width: 3px;">
                 <span>⚡</span>
                 <span>NITRO</span>
               </button>
-              <button id="btn-pass" class="action-btn w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-full bg-[#9fd8cb] border-3 border-[#2b1430] text-[#2b1430] font-black text-xs shadow-[0_4px_0_#2b1430] flex flex-col items-center justify-center" style="border-width: 3px;">
+              <button id="btn-lob" class="action-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#c2d368] border-3 border-[#2b1430] text-[#2b1430] font-black text-[10px] shadow-[0_4px_0_#2b1430] flex flex-col items-center justify-center" style="border-width: 3px;">
+                <span>🌈</span>
+                <span>CENTRO</span>
+              </button>
+              <button id="btn-skill" class="action-btn w-13 h-13 sm:w-15 sm:h-15 rounded-full bg-[#f472b6] border-3 border-[#2b1430] text-[#2b1430] font-black text-[10px] shadow-[0_4px_0_#2b1430] flex flex-col items-center justify-center px-2 py-2" style="border-width: 3px;">
+                <span id="btn-skill-icon">🌀</span>
+                <span id="btn-skill-text">REGATE</span>
+              </button>
+            </div>
+            <!-- Bottom Row: Ground Pass/Switch + Shoot/Mega/Tackle -->
+            <div class="flex items-center gap-2.5">
+              <button id="btn-pass" class="action-btn w-15 h-15 sm:w-[66px] sm:h-[66px] rounded-full bg-[#9fd8cb] border-3 border-[#2b1430] text-[#2b1430] font-black text-xs shadow-[0_4px_0_#2b1430] flex flex-col items-center justify-center p-2" style="border-width: 3px;">
                 <span>🎯</span>
                 <span>PASE</span>
               </button>
+              <button id="btn-shoot" class="action-btn w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-full bg-gradient-to-br from-[#fa9551] via-[#f55653] to-[#c73846] border-3 border-[#2b1430] text-[#ffedc9] font-black text-xs sm:text-sm shadow-[0_5px_0_#2b1430] flex flex-col items-center justify-center" style="border-width: 3px;">
+                <span id="btn-shoot-icon" class="text-lg leading-none">🔥</span>
+                <span id="btn-shoot-text">TIRO</span>
+              </button>
             </div>
-            <button id="btn-shoot" class="action-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-[#fa9551] via-[#f55653] to-[#c73846] border-3 border-[#2b1430] text-[#ffedc9] font-black text-xs sm:text-sm shadow-[0_5px_0_#2b1430] flex flex-col items-center justify-center" style="border-width: 3px;">
-              <span id="btn-shoot-icon" class="text-lg leading-none">🔥</span>
-              <span id="btn-shoot-text">TIRO</span>
-            </button>
           </div>
         </div>
 
         <!-- START / END OVERLAY -->
-        <div id="arena-overlay" class="absolute inset-0 z-30 bg-[#1c0c20]/82 backdrop-blur-sm flex items-center justify-center p-3">
+        <div id="arena-overlay" class="absolute inset-0 z-30 bg-[#1c0c20]/84 backdrop-blur-sm flex items-center justify-center p-3">
           <div class="max-w-lg w-full kw-card rounded-2xl p-5 text-center space-y-3">
             <div id="overlay-badge" class="inline-block px-3 py-1 rounded-full bg-[#fec163] text-[#2b1430] text-xs font-black uppercase tracking-widest kw-pill">
-              Texturas Kitchen-War + Héroes 3D GLB + Audio
+              Fusión Arcade &amp; Anime • Sin Árbitro • Capitanes &amp; Supertécnicas
             </div>
             <h2 id="overlay-title" class="font-kitchen text-2xl sm:text-3xl text-[#ffedc9] leading-tight uppercase kw-text-outline">
-              STRIKER OFFICE 5v5
+              STRIKER OFFICE: WORLD STRIKERS
             </h2>
             <p id="overlay-desc" class="text-xs sm:text-sm text-[#ffedc9]/90 font-medium">
-              Fútbol arcade 5v5 ambientado con las <strong>texturas, props 3D y biomas de Kitchen-War</strong> (Cocina Clásica, Selva Frutal y Cámara Fría), tus héroes 3D <strong>Naluffy</strong>, <strong>Sakumi</strong> y <strong>Zorosuke</strong>, redes deformables, animaciones y efectos de sonido completos.
+              Duelos de regate en tiempo real (<strong>E</strong>), centros con <strong>Volea Spotlight</strong> (<strong>Q + K</strong>), carga de balón por combos, <strong>Espíritu de Portero</strong>, vallas electrificadas, trampas de estadio y <strong>Megatiros del Capitán</strong> que dividen el balón en ráfagas múltiples.
             </p>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
@@ -248,7 +336,17 @@
               </button>
             </div>
 
-            <div id="overlay-stats" class="hidden grid grid-cols-3 gap-2 bg-[#1c0c20] rounded-xl p-2.5 border-2 border-[#ffd58b]/50 text-xs">
+            <div class="grid grid-cols-5 gap-2" role="group" aria-label="Jugadores por equipo">
+              <button data-pick-format="1v1">1 vs 1</button>
+              <button data-pick-format="2v2">2 vs 2</button>
+              <button data-pick-format="3v3">3 vs 3</button>
+              <button data-pick-format="4v4">4 vs 4</button>
+              <button data-pick-format="5v5">5 vs 5</button>
+            </div>
+
+            <div id="overlay-options"></div>
+
+            <div id="overlay-stats" class="hidden grid grid-cols-4 gap-2 bg-[#1c0c20] rounded-xl p-2.5 border-2 border-[#ffd58b]/50 text-xs">
               <div>
                 <div class="text-[#ffd58b]/75 font-bold">Marcador</div>
                 <div id="stat-score" class="font-kitchen text-lg text-[#ffedc9]">0 - 0</div>
@@ -258,7 +356,11 @@
                 <div id="stat-pe" class="font-kitchen text-lg text-[#fec163]">+0</div>
               </div>
               <div>
-                <div class="text-[#ffd58b]/75 font-bold">Pts Liga</div>
+                <div class="text-[#ffd58b]/75 font-bold">XP Equipo</div>
+                <div id="stat-xp" class="font-kitchen text-lg text-[#c2d368]">+0 XP</div>
+              </div>
+              <div>
+                <div class="text-[#ffd58b]/75 font-bold">Copa</div>
                 <div id="stat-pts" class="font-kitchen text-lg text-[#9fd8cb]">+0</div>
               </div>
             </div>
@@ -277,22 +379,22 @@
 
       <!-- Live Bench / Substitutions Strip -->
       <div id="bench-panel" class="kw-card rounded-xl p-3">
-        <div class="flex items-center justify-between mb-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 class="text-xs font-black uppercase tracking-wider text-[#fec163]">
-            🔄 Banca en Vivo — Toca un titular para controlarlo o un suplente para entrar al 100%
+            🔄 Banca &amp; Espíritu en Vivo — Toca un titular para controlarlo o un suplente para cambio al 100%
           </h3>
-          <span class="hidden sm:inline text-[11px] font-bold text-[#9fd8cb]">Ítems Kitchen-War: ☕Espresso Turbo 🍳Escudo Sartén 🍍Piña Bomba ❄️Hielo Polar</span>
+          <span class="hidden sm:inline text-[11px] font-bold text-[#9fd8cb]">👑 Capitán = Megatiro Multibola • E = Regate/Empujón • Q = Centro Spotlight</span>
         </div>
         <div id="live-bench-strip" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2"></div>
       </div>
     </section>
 
-    <!-- TAB 2: MY TEAM & TRAINING -->
+    <!-- TAB 2: MY TEAM, CAPTAIN, RPG LEVELS & SUPER TECHNIQUES -->
     <section id="tab-team" class="hidden space-y-4">
       <div class="kw-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-kitchen text-xl text-[#ffedc9] uppercase">🏋️ Entrenamiento — <span id="team-name-title" class="text-[#9fd8cb]">DEV STRIKERS</span></h2>
-          <p class="text-xs text-[#ffd58b]/80 font-medium">Mejora atributos con tus PE. Los cambios se aplican al instante en la cancha.</p>
+          <h2 class="font-kitchen text-xl text-[#ffedc9] uppercase">👑 Plantel, Nivel RPG &amp; Supertécnicas — <span id="team-name-title" class="text-[#9fd8cb]">DEV STRIKERS</span></h2>
+          <p class="text-xs text-[#ffd58b]/80 font-medium">Sube de nivel jugando partidos (Ganbare / Inazuma) para desbloquear Supertécnicas, elige tu 👑 Capitán para el Megatiro y entrena con PE.</p>
         </div>
         <div class="flex items-center gap-2">
           <span class="px-3 py-1.5 rounded-xl bg-[#fec163] text-[#2b1430] font-black text-sm kw-pill">
@@ -303,14 +405,14 @@
       <div id="roster-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- TAB 3: LEAGUE -->
+    <!-- TAB 3: WORLD FIGHTERS CUP / LEAGUE -->
     <section id="tab-league" class="hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="lg:col-span-2 kw-card rounded-2xl p-4">
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 class="font-kitchen text-xl text-[#ffedc9] uppercase">🏆 Liga del Almuerzo — Jornada <span id="league-round">1</span></h2>
-              <p class="text-xs text-[#ffd58b]/80 font-medium">Victoria: 3 pts (+60 PE) • Empate: 1 pt (+35 PE) • Derrota: 0 pts (+20 PE)</p>
+              <h2 class="font-kitchen text-xl text-[#ffedc9] uppercase">🌍 World Fighters Cup — Jornada <span id="league-round">1</span></h2>
+              <p class="text-xs text-[#ffd58b]/80 font-medium">8 selecciones y clubes temáticos con Capitán, Elemento y Megatiro propio.</p>
             </div>
             <button id="btn-play-next-league" class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#fec163] to-[#fa9551] text-[#2b1430] font-black text-xs kw-pill uppercase">
               ⚡ Jugar Jornada
@@ -321,7 +423,8 @@
               <thead class="text-[#fec163] border-b-2 border-[#ffd58b]/40 uppercase text-[11px] font-black">
                 <tr>
                   <th class="py-2 px-2">#</th>
-                  <th class="py-2 px-2">Equipo</th>
+                  <th class="py-2 px-2">Selección / Club</th>
+                  <th class="py-2 px-2 hidden sm:table-cell">Capitán</th>
                   <th class="py-2 px-2 text-center">PJ</th>
                   <th class="py-2 px-2 text-center">G</th>
                   <th class="py-2 px-2 text-center">E</th>
@@ -336,23 +439,27 @@
         </div>
 
         <div class="kw-card rounded-2xl p-4 space-y-3">
-          <h3 class="font-kitchen text-base text-[#fec163] uppercase">🔥 Tiro Perfecto &amp; Overdrives</h3>
+          <h3 class="font-kitchen text-base text-[#fec163] uppercase">⚡ Manual Arcade &amp; Anime</h3>
           <div class="space-y-2 text-xs">
-            <div class="p-3 rounded-xl bg-[#1c0c20] border-2 border-[#fec163]/60">
-              <div class="font-black text-[#fec163]">🎯 Zona Perfecta (72%–92%)</div>
-              <p class="text-[#ffedc9]/80 mt-0.5">Suelta el botón de tiro en la franja roja/dorada: el balón se enciende en llamas con sonido de cañón.</p>
+            <div class="p-2.5 rounded-xl bg-[#1c0c20] border-2 border-[#f472b6]/60">
+              <div class="font-black text-[#f472b6]">🌀 Duelo de Regate &amp; Combo (E / Regate)</div>
+              <p class="text-[#ffedc9]/80 mt-0.5">Esquiva entradas en tiempo real con slow-mo anime, sube el Combo Callejero y carga el balón de Morado a Dorado (+38% potencia).</p>
             </div>
-            <div class="p-3 rounded-xl bg-[#1c0c20] border-2 border-[#fa9551]/60">
-              <div class="font-black text-[#fa9551]">DEL (Naluffy) — 🔥 Gomu-Rasen Meteoro</div>
-              <p class="text-[#ffedc9]/80 mt-0.5">Proyectil ardiente a velocidad extrema que sacude la red.</p>
+            <div class="p-2.5 rounded-xl bg-[#1c0c20] border-2 border-[#c2d368]/60">
+              <div class="font-black text-[#c2d368]">🌈 Centro &amp; Volea Spotlight (Q → K)</div>
+              <p class="text-[#ffedc9]/80 mt-0.5">Eleva el balón con <strong>Q</strong>; remata dentro del foco luminoso aéreo al estilo <em>Sega Soccer Slam</em>.</p>
             </div>
-            <div class="p-3 rounded-xl bg-[#1c0c20] border-2 border-[#f27d8c]/60">
-              <div class="font-black text-[#f27d8c]">MED (Sakumi / Zorosuke) — 🌀 Banana Tornado</div>
-              <p class="text-[#ffedc9]/80 mt-0.5">Efecto curvo envolvente con estela de viento que rodea al arquero.</p>
+            <div class="p-2.5 rounded-xl bg-[#1c0c20] border-2 border-[#fa9551]/60">
+              <div class="font-black text-[#fa9551]">🧤 Espíritu del Portero &amp; Afinidades</div>
+              <p class="text-[#ffedc9]/80 mt-0.5">🔥Fuego &gt; ❄️Hielo &gt; 🌀Viento &gt; ⚡Rayo &gt; 🔥Fuego. Drena el SP del arquero rival hasta romper su guardia (&lt;20%).</p>
             </div>
-            <div class="p-3 rounded-xl bg-[#1c0c20] border-2 border-[#9fd8cb]/60">
-              <div class="font-black text-[#9fd8cb]">DEF / POR — ⚡ Cañonazo PEM</div>
-              <p class="text-[#ffedc9]/80 mt-0.5">Disparo eléctrico con rayos que aturde rivales al pasar.</p>
+            <div class="p-2.5 rounded-xl bg-[#1c0c20] border-2 border-[#facc15]/70">
+              <div class="font-black text-[#facc15]">👑 Megatiro del Capitán (87%–100%)</div>
+              <p class="text-[#ffedc9]/80 mt-0.5">Con Súper al 100%, carga al máximo con tu Capitán para dividir el balón en 3 a 5 proyectiles ardientes reales.</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#1c0c20] border-2 border-[#9fd8cb]/60">
+              <div class="font-black text-[#9fd8cb]">💥 Sin Árbitro: Choque &amp; Valla Eléctrica</div>
+              <p class="text-[#ffedc9]/80 mt-0.5">Sin balón, pulsa <strong>E</strong> para empujar rivales contra la valla electrificada o hacia las trampas del estadio.</p>
             </div>
           </div>
         </div>
